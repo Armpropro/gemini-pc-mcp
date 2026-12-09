@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+workspace/*
+!workspace/.gitkeep
+Test.txt
+clip/
+llamacpp*.txt
+pc_mcp_server.py
+requests.log
+.DS_Store
+Thumbs.db
+# secrets & runtime state (never commit)
+.tunnel_token
+.tunnel_hostname
+.ngrok_domain
+.mcp_secret
+current_tunnel_url.txt
+*.log
+*.bak

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Gemini PC Workspace Pro — Control Center & Terminal</title>
+<style>
+  :root { --bg:#0b1020; --card:#131b2e; --border:#25314d; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:radial-gradient(circle at top,#16213e 0%,var(--bg) 60%); color:var(--text); min-height:100vh; padding:18px; }
+  .wrap { max-width:1100px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+  .head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 18px; }
+  .title { font-size:18px; font-weight:800; display:flex; align-items:center; gap:10px; }
+  .badge { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:rgba(34,197,94,.15); color:var(--ok); border:1px solid rgba(34,197,94,.35); }
+  .badge.warn { background:rgba(245,158,11,.15); color:var(--warn); border-color:rgba(245,158,11,.35); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media(max-width:860px){ .grid{ grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
+  .card h3 { margin:0; font-size:14px; color:var(--accent); display:flex; align-items:center; justify-content:space-between; }
+  .url-box { display:flex; gap:8px; align-items:center; background:#090d1a; border:1px solid var(--border); border-radius:10px; padding:8px 10px; font-family:Consolas,monospace; font-size:12.5px; color:#fde047; overflow:hidden; }
+  .url-box span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button { cursor:pointer; border:1px solid var(--border); background:#1e293b; color:var(--text); border-radius:9px; padding:7px 12px; font-size:12.5px; font-weight:700; transition:.15s; }
+  button:hover { border-color:var(--accent); transform:translateY(-1px); }
+  button.primary { background:linear-gradient(135deg,#0284c7,#2563eb); border-color:#38bdf8; color:#fff; }
+  button.ok { background:rgba(34,197,94,.18); border-color:rgba(34,197,94,.5); color:#86efac; }
+  input, select { background:#090d1a; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font-size:12.5px; outline:none; }
+  input:focus { border-color:var(--accent); }
+  .term-out { background:#050811; border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-family:Consolas,"Cascadia Code",monospace; font-size:12.5px; line-height:1.45; height:300px; overflow:auto; white-space:pre-wrap; word-break:break-word; color:#cbd5e1; }
+  .term-in-row { display:flex; gap:8px; align-items:center; background:#050811; border:1px solid var(--border); border-radius:10px; padding:6px 10px; }
+  .term-prompt { color:var(--ok); font-family:Consolas,monospace; font-weight:800; font-size:13px; }
+  .term-in { flex:1; border:none; background:transparent; font-family:Consolas,monospace; font-size:13px; padding:4px; }
+  .toast { font-size:12px; color:var(--muted); min-height:18px; }
+  pre.log { background:#050811; border:1px solid var(--border); border-radius:10px; padding:10px; font-family:Consolas,monospace; font-size:11.5px; height:170px; overflow:auto; margin:0; white-space:pre-wrap; color:#94a3b8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="title">🤖 Gemini PC Workspace Pro <span class="badge" id="srvBadge">● Localhost Ready</span></div>
+    <div class="row">
+      <button onclick="refreshStatus()">🔄 รีเฟรช</button>
+      <button class="ok" onclick="svcAction('restart')">⚡ รีสตาร์ตระบบ (R)</button>
+      <button onclick="svcAction('stop')" style="color:#fca5a5;">⏹️ หยุดระบบ (X)</button>
+      <button class="primary" onclick="window.open('https://gemini.google.com','_blank')">🌐 เปิด Google Gemini</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3><span>🔗 ลิงก์เชื่อมต่อ MCP ของเครื่องนี้</span><span class="badge warn" id="modeBadge">--</span></h3>
+      <div class="url-box"><span id="mcpUrl">กำลังโหลด...</span></div>
+      <div class="row">
+        <button class="ok" onclick="copyUrl()">📋 คัดลอกลิงก์</button>
+        <button class="primary" onclick="testMcp()">🧪 ทดสอบเชื่อม MCP</button>
+        <button onclick="copyUrl(true)">🔑 คัดลอก Secret</button>
+      </div>
+      <div class="toast" id="linkStatus">วางลิงก์นี้ใน Gemini &gt; Connectors &gt; + Custom</div>
+    </div>
+
+    <div class="card">
+      <h3><span>🌐 ตั้งค่าโดเมนถาวร (เครื่องใครเครื่องมัน)</span></h3>
+      <div class="row">
+        <select id="domMode" onchange="toggleModeFields()">
+          <option value="ngrok">ngrok Free Static Domain (ถาวรฟรี)</option>
+          <option value="cf_named">Cloudflare Named Tunnel (โดเมนตัวเอง)</option>
+          <option value="cf_quick">Cloudflare Quick Tunnel (ฟรีทันที ไม่ต้องสมัคร)</option>
+        </select>
+        <input id="domVal" placeholder="เช่น abc-123.ngrok-free.app" style="flex:1;min-width:180px;" />
+      </div>
+      <div class="row" id="tokRow">
+        <input id="tokVal" placeholder="ngrok Authtoken (ใส่เฉพาะครั้งแรก)" style="flex:1;" />
+        <button onclick="saveDomain(false)">💾 บันทึก</button>
+        <button class="primary" onclick="saveDomain(true)">⚡ บันทึก + รีสตาร์ต</button>
+      </div>
+      <div class="toast" id="domStatus">สามารถเปลี่ยนเป็นลิงก์ถาวรได้ทันที แล้วกด 'บันทึก + รีสตาร์ต'</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>
+      <span>💻 Terminal ในตัว (รันคำสั่งบนเครื่องนี้ทันที)</span>
+      <div class="row">
+        <input id="cwdIn" value="." placeholder="Working Dir" style="width:220px;font-family:Consolas,monospace;font-size:12px;" />
+        <button onclick="quickCmd('dir')">dir</button>
+        <button onclick="quickCmd('git status')">git status</button>
+        <button onclick="quickCmd('python --version')">python -v</button>
+        <button onclick="quickCmd('ipconfig')">ipconfig</button>
+        <button onclick="document.getElementById('termOut').textContent=''">🧹 Clear</button>
+      </div>
+    </h3>
+    <div class="term-out" id="termOut">Gemini PC Workspace Pro Built-in Terminal พร้อมใช้งาน...\n</div>
+    <div class="term-in-row">
+      <span class="term-prompt">PS&gt;</span>
+      <input id="termIn" class="term-in" placeholder="พิมพ์คำสั่ง แล้วกด Enter (รองรับ ↑/↓ ประวัติคำสั่ง)..." />
+      <button class="primary" onclick="runTerm()">▶ Run</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>
+      <span>📜 บันทึกการทำงาน (Live Logs)</span>
+      <div class="row">
+        <button onclick="loadLog('service')">service.log</button>
+        <button onclick="loadLog('tunnel')">tunnel.log</button>
+        <button onclick="loadLog('stdout')">server_stdout.log</button>
+      </div>
+    </h3>
+    <pre class="log" id="logBox">กดเลือกไฟล์ Log ด้านบนเพื่อดูสถานะล่าสุด...</pre>
+  </div>
+</div>
+
+<script>
+let curUrl = '', curSecret = '', activeLog = 'service';
+const hist = []; let hIdx = -1;
+
+async function refreshStatus() {
+  const r = await fetch('/api/status');
+  const d = await r.json();
+  curUrl = d.mcp_url || '';
+  curSecret = d.secret || '';
+  document.getElementById('mcpUrl').textContent = curUrl;
+  document.getElementById('modeBadge').textContent = d.tunnel_mode || 'local';
+  if (d.workspace && document.getElementById('cwdIn').value === '.') {
+    document.getElementById('cwdIn').value = d.workspace;
+  }
+  loadLog(activeLog);
+}
+
+function copyUrl(secretOnly) {
+  const val = secretOnly ? curSecret : curUrl;
+  navigator.clipboard.writeText(val).then(() => {
+    document.getElementById('linkStatus').textContent = '✅ คัดลอกลง Clipboard แล้ว!';
+  });
+}
+
+async function testMcp() {
+  const el = document.getElementById('linkStatus');
+  el.textContent = '⏳ กำลังทดสอบเชื่อมต่อ...';
+  try {
+    const r = await fetch('/' + curSecret + '/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc:'2.0', id:1, method:'initialize', params:{ protocolVersion:'2024-11-05', capabilities:{}, clientInfo:{ name:'webui', version:'1.0' } } })
+    });
+    el.textContent = r.ok ? '🟢 MCP ทำงานปกติ 100% (HTTP ' + r.status + ')' : '⚠️ HTTP ' + r.status;
+  } catch (e) { el.textContent = '❌ ทดสอบไม่สำเร็จ: ' + e.message; }
+}
+
+async function svcAction(action) {
+  if (action === 'stop' && !confirm('ต้องการหยุดระบบ MCP และ Tunnel พื้นหลังทั้งหมดใช่หรือไม่?')) return;
+  const st = document.getElementById('linkStatus');
+  st.textContent = action === 'restart' ? '⏳ กำลังรีสตาร์ตระบบ...' : '⏳ กำลังหยุดระบบ...';
+  try {
+    const r = await fetch('/api/service', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ action })
+    });
+    const d = await r.json();
+    st.textContent = d.message || 'ดำเนินการแล้ว';
+    if (action === 'restart') setTimeout(refreshStatus, 4000);
+  } catch (e) { st.textContent = '❌ ' + e.message; }
+}
+
+function toggleModeFields() {
+  const m = document.getElementById('domMode').value;
+  const domEl = document.getElementById('domVal');
+  const tokEl = document.getElementById('tokVal');
+  domEl.style.display = (m === 'cf_quick') ? 'none' : '';
+  tokEl.style.display = (m === 'cf_quick') ? 'none' : '';
+  if (m === 'cf_named') {
+    domEl.placeholder = 'เช่น mcp.yourdomain.com';
+    tokEl.placeholder = 'Cloudflare Tunnel Token (eyJ...)';
+  } else {
+    domEl.placeholder = 'เช่น abc-123.ngrok-free.app';
+    tokEl.placeholder = 'ngrok Authtoken (ใส่เฉพาะครั้งแรก)';
+  }
+}
+
+async function saveDomain(andRestart) {
+  const m = document.getElementById('domMode').value;
+  const dom = document.getElementById('domVal').value.trim();
+  const tok = document.getElementById('tokVal').value.trim();
+  const r = await fetch('/api/domain', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ mode: m, domain: dom, authtoken: tok })
+  });
+  const d = await r.json();
+  document.getElementById('domStatus').textContent = d.message || (d.ok ? 'บันทึกแล้ว' : 'ผิดพลาด');
+  if (d.ok && andRestart) {
+    await svcAction('restart');
+  } else {
+    refreshStatus();
+  }
+}
+
+function quickCmd(c) { document.getElementById('termIn').value = c; runTerm(); }
+
+async function runTerm() {
+  const inp = document.getElementById('termIn');
+  const cmd = inp.value.trim();
+  if (!cmd) return;
+  hist.unshift(cmd); hIdx = -1;
+  inp.value = '';
+  const out = document.getElementById('termOut');
+  const cwd = document.getElementById('cwdIn').value.trim() || '.';
+  out.textContent += '\nPS [' + cwd + ']> ' + cmd + '\n';
+  out.scrollTop = out.scrollHeight;
+  try {
+    const r = await fetch('/api/term', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ command: cmd, working_dir: cwd })
+    });
+    const d = await r.json();
+    out.textContent += (d.output || '') + '\n';
+  } catch (e) { out.textContent += '[Error: ' + e.message + ']\n'; }
+  out.scrollTop = out.scrollHeight;
+}
+
+async function loadLog(name) {
+  activeLog = name;
+  const r = await fetch('/api/status?log=' + encodeURIComponent(name));
+  const d = await r.json();
+  const box = document.getElementById('logBox');
+  box.textContent = d.log_text || '(ยังไม่มีข้อมูล log)';
+  box.scrollTop = box.scrollHeight;
+}
+
+document.getElementById('termIn').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runTerm();
+  else if (e.key === 'ArrowUp' && hist.length) { hIdx = Math.min(hist.length - 1, hIdx + 1); e.target.value = hist[hIdx]; e.preventDefault(); }
+  else if (e.key === 'ArrowDown') { hIdx = Math.max(-1, hIdx - 1); e.target.value = hIdx >= 0 ? hist[hIdx] : ''; e.preventDefault(); }
+});
+
+refreshStatus();
+</script>
+</body>
+</html>
