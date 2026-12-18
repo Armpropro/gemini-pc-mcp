@@ -28,13 +28,13 @@ INCLUDE_FILES = [
 
 BAT_TEMPLATE = r"""@echo off
 chcp 65001 >nul
-title Gemini PC Workspace Pro v3.0 - 1-Click Universal AI Installer
+title Gemini PC Workspace Pro v3.1 - 1-Click Universal AI Installer
 set "INSTALL_DIR=%LOCALAPPDATA%\Gemini-PC-Workspace"
 if exist "%~dp0server.py" set "INSTALL_DIR=%~dp0"
 if "%INSTALL_DIR:~-1%"=="\" set "INSTALL_DIR=%INSTALL_DIR:~0,-1%"
 
 echo ================================================================================
-echo       Gemini PC Workspace Pro v3.0 - 1-Click Universal AI Setup ^& Launcher
+echo       Gemini PC Workspace Pro v3.1 - 1-Click Universal AI Setup ^& Launcher
 echo ================================================================================
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^

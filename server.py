@@ -60,10 +60,49 @@ except ImportError:
 # สร้างอินสแตนซ์ FastMCP
 mcp = FastMCP("PC-Workspace-Pro", host="127.0.0.1", port=8000)
 
-# กำหนดโฟลเดอร์ทำงานหลัก (ค่าเริ่มต้นคือโฟลเดอร์ของโปรเจกต์)
-DEFAULT_WORKSPACE = Path(__file__).resolve().parent
-WORKSPACE_DIR = Path(os.getenv("MCP_WORKSPACE", DEFAULT_WORKSPACE)).resolve()
-WORKSPACE_DIR.mkdir(parents=True, exist_ok=True)
+# กำหนดโฟลเดอร์ทำงานหลัก (ค่าเริ่มต้นคือโฟลเดอร์ของโปรเจกต์ หรืออ่านจาก .workspace_path)
+APP_BASE_DIR = Path(__file__).resolve().parent
+DEFAULT_WORKSPACE = APP_BASE_DIR
+WORKSPACE_FILE = APP_BASE_DIR / ".workspace_path"
+SCOPE_FILE = APP_BASE_DIR / ".access_scope"
+
+def _get_workspace_dir() -> Path:
+    env_ws = os.getenv("MCP_WORKSPACE", "").strip()
+    if env_ws:
+        p = Path(env_ws).resolve()
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+    if WORKSPACE_FILE.exists():
+        raw = WORKSPACE_FILE.read_text(encoding="utf-8", errors="ignore").strip()
+        if raw:
+            p = Path(os.path.expanduser(raw)).resolve()
+            p.mkdir(parents=True, exist_ok=True)
+            return p
+    DEFAULT_WORKSPACE.mkdir(parents=True, exist_ok=True)
+    return DEFAULT_WORKSPACE.resolve()
+
+def _get_access_scope() -> str:
+    if SCOPE_FILE.exists():
+        val = SCOPE_FILE.read_text(encoding="ascii", errors="ignore").strip().lower()
+        if val in ("full", "workspace_only"):
+            return val
+    return "full"
+
+WORKSPACE_DIR = _get_workspace_dir()
+
+ACTIVITY_LOG: list[dict] = []
+
+def _record_activity(client_label: str, action: str, detail: str = "", status: str = "ok") -> None:
+    entry = {
+        "time": datetime.datetime.now().strftime("%H:%M:%S"),
+        "client": (client_label or "AI Client")[:40],
+        "action": (action or "")[:48],
+        "detail": (detail or "")[:160],
+        "status": status,
+    }
+    ACTIVITY_LOG.append(entry)
+    if len(ACTIVITY_LOG) > 60:
+        del ACTIVITY_LOG[:len(ACTIVITY_LOG) - 60]
 
 # รายชื่อไฟล์ลับความปลอดภัยสูงของตัวรันเซิร์ฟเวอร์ที่ห้ามแก้ไขหรือลบผ่าน MCP
 FORBIDDEN_FILENAMES = {
@@ -72,18 +111,20 @@ FORBIDDEN_FILENAMES = {
     ".ngrok_domain",
     ".tunnel_hostname",
     ".mcp_port",
+    ".workspace_path",
+    ".access_scope",
     "ngrok.yml",
+    "id_rsa",
+    "id_ed25519",
+    ".netrc",
+    ".npmrc",
 }
 
 def resolve_path(input_path: str = "") -> Path:
-    """แปลง input_path ทั้งแบบ Relative และ Absolute ให้เป็น Path บนระบบที่สมบูรณ์
-    รองรับทั้ง:
-    - Relative path เช่น 'test.txt', 'workspace/data.json'
-    - Absolute path เต็มระบบ เช่น 'C:\\Users\\YourName\\Desktop\\file.txt', 'D:\\projects'
-    - Home directory เช่น '~/Documents'
-    """
+    """แปลง input_path ทั้งแบบ Relative และ Absolute ให้เป็น Path บนระบบที่สมบูรณ์"""
+    ws = _get_workspace_dir()
     if not input_path or input_path.strip() in (".", ""):
-        return WORKSPACE_DIR
+        return ws
 
     clean_path = input_path.strip().strip("'\"")
     if clean_path.startswith("~"):
@@ -91,13 +132,16 @@ def resolve_path(input_path: str = "") -> Path:
     else:
         p = Path(clean_path)
         if not p.is_absolute():
-            target = (WORKSPACE_DIR / p).resolve()
+            target = (ws / p).resolve()
         else:
             target = p.resolve()
 
-    # ป้องกันการเข้าถึงไฟล์กุญแจลับของเซิร์ฟเวอร์
     if target.name.lower() in FORBIDDEN_FILENAMES:
         raise ToolError(f"ไม่อนุญาตให้เข้าถึงไฟล์กุญแจลับของระบบ: {target.name}")
+
+    if _get_access_scope() == "workspace_only":
+        if target != ws and ws not in target.parents:
+            raise ToolError(f"โหมดความปลอดภัยจำกัดเฉพาะโฟลเดอร์ Workspace ({ws}) เท่านั้น")
 
     return target
 
@@ -629,7 +673,7 @@ def _build_openapi_spec(server_url: str, tool_base_path: str) -> dict:
         "openapi": "3.1.0",
         "info": {
             "title": "PC Workspace Pro - Universal AI Control API",
-            "version": "3.0.0",
+            "version": "3.1.0",
             "description": "Universal file, search, and terminal control API for ChatGPT Custom GPT Actions, Open WebUI, Dify, and custom AI agents.",
         },
         "servers": [{"url": server_url}],
@@ -764,9 +808,88 @@ def make_app():
         if lf.exists():
             lines = lf.read_text(encoding="utf-8", errors="replace").splitlines()
             log_txt = "\n".join(lines[-80:])
-        st["workspace"] = str(WORKSPACE_DIR)
+        st["workspace"] = str(_get_workspace_dir())
+        st["access_scope"] = _get_access_scope()
+        st["version"] = "3.1.0"
         st["log_text"] = log_txt
         return st
+
+    def _detect_client_name(headers_dict: dict) -> str:
+        ua = headers_dict.get(b"user-agent", b"").decode("utf-8", errors="ignore").lower()
+        for key, label in (
+            ("chatgpt", "ChatGPT"),
+            ("openai", "OpenAI / Codex"),
+            ("claude", "Claude"),
+            ("anthropic", "Claude"),
+            ("gemini", "Gemini"),
+            ("opencode", "OpenCode"),
+            ("freebuff", "Freebuff"),
+            ("cursor", "Cursor"),
+            ("python", "Python / Agent"),
+        ):
+            if key in ua:
+                return label
+        return "Remote AI" if b"x-forwarded-for" in headers_dict else "Local AI"
+
+    async def _sniff_mcp_activity(receive, headers_dict: dict):
+        body = await _read_body(receive)
+        try:
+            payload = json.loads(body.decode("utf-8", errors="ignore") or "{}")
+            m = str(payload.get("method", ""))
+            cli = _detect_client_name(headers_dict)
+            if m == "tools/call":
+                p = payload.get("params") or {}
+                tname = str(p.get("name", ""))
+                args = p.get("arguments") or {}
+                detail = str(args.get("path") or args.get("directory") or args.get("query") or args.get("command") or args.get("id") or "")
+                _record_activity(cli, f"tool:{tname}", detail)
+            elif m == "initialize":
+                cinfo = ((payload.get("params") or {}).get("clientInfo") or {}).get("name") or cli
+                _record_activity(str(cinfo), "initialize", "Connected via MCP")
+        except Exception:
+            pass
+        sent = False
+        async def replay_receive():
+            nonlocal sent
+            if not sent:
+                sent = True
+                return {"type": "http.request", "body": body, "more_body": False}
+            return await receive()
+        return replay_receive
+
+    def _run_live_connectivity_test() -> dict:
+        import connectors, urllib.request, urllib.error
+        st = connectors.get_runtime_state(base_dir)
+        init_body = json.dumps({
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "self-test", "version": "3.1"}},
+        }).encode("utf-8")
+
+        def _probe_mcp(url: str) -> dict:
+            t0 = time.time()
+            try:
+                req = urllib.request.Request(
+                    url,
+                    data=init_body,
+                    headers={
+                        "Content-Type": "application/json",
+                        "Accept": "application/json, text/event-stream",
+                        "ngrok-skip-browser-warning": "1",
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    ms = int((time.time() - t0) * 1000)
+                    return {"ok": resp.status == 200, "status": resp.status, "latency_ms": ms}
+            except urllib.error.HTTPError as e:
+                return {"ok": False, "status": e.code, "latency_ms": int((time.time() - t0) * 1000), "error": str(e)}
+            except Exception as e:
+                return {"ok": False, "status": 0, "latency_ms": int((time.time() - t0) * 1000), "error": str(e)}
+
+        local_res = _probe_mcp(st["local_mcp_url"])
+        pub_url = st["mcp_url"]
+        public_res = local_res if pub_url.startswith("http://127.0.0.1") else _probe_mcp(pub_url)
+        return {"ok": bool(local_res["ok"] and public_res["ok"]), "local": local_res, "public": public_res, "public_url": pub_url}
 
     def _find_ngrok_exe() -> str | None:
         candidates = [
@@ -828,6 +951,49 @@ def make_app():
                     if kv.startswith("log="):
                         log_key = kv.split("=", 1)[1]
                 return await JSONResponse(_local_status(log_key))(scope, receive, send)
+            if path == "/api/activity" and method == "GET":
+                return await JSONResponse({"items": list(reversed(ACTIVITY_LOG))})(scope, receive, send)
+            if path == "/api/test" and method == "POST":
+                res = await anyio.to_thread.run_sync(_run_live_connectivity_test)
+                return await JSONResponse(res)(scope, receive, send)
+            if path == "/api/settings" and method == "POST":
+                try:
+                    data = await _read_json(receive)
+                    ws_raw = str(data.get("workspace", "")).strip()
+                    scope_val = str(data.get("access_scope", "full")).strip().lower()
+                    if ws_raw:
+                        ws_path = Path(os.path.expanduser(ws_raw)).resolve()
+                        ws_path.mkdir(parents=True, exist_ok=True)
+                        WORKSPACE_FILE.write_text(str(ws_path), encoding="utf-8")
+                    if scope_val in ("full", "workspace_only"):
+                        SCOPE_FILE.write_text(scope_val, encoding="ascii")
+                    _record_activity("Owner", "update_settings", f"scope={scope_val}")
+                    return await JSONResponse({"ok": True, "workspace": str(_get_workspace_dir()), "access_scope": _get_access_scope(), "message": "บันทึกการตั้งค่า Workspace และความปลอดภัยแล้ว"})(scope, receive, send)
+                except Exception as exc:
+                    return await JSONResponse({"ok": False, "message": str(exc)}, status_code=400)(scope, receive, send)
+            if path == "/api/rotate_secret" and method == "POST":
+                try:
+                    import connectors
+                    new_sec = secrets.token_urlsafe(24)
+                    SECRET_FILE.write_text(new_sec, encoding="ascii")
+                    status_before = connectors.list_clients_status(base_dir)
+                    updated = []
+                    for c in status_before["local_clients"]:
+                        if c["connected"]:
+                            connectors.connect_client(c["id"], base_dir)
+                            updated.append(c["id"])
+                    _record_activity("Owner", "rotate_secret", f"Re-synced {len(updated)} clients")
+                    ps_cmd = (
+                        "Start-Sleep -Milliseconds 800; "
+                        "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*run_service.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; "
+                        "Get-Process -Name ngrok,cloudflared -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; "
+                        "Get-Process -Name python -ErrorAction SilentlyContinue | Where-Object { try { (Get-CimInstance Win32_Process -Filter \"ProcessId=$($_.Id)\").CommandLine -like '*server.py*' } catch { $false } } | Stop-Process -Force -ErrorAction SilentlyContinue; "
+                        f"Start-Sleep -Seconds 1; Start-Process powershell.exe -ArgumentList '-NoProfile','-WindowStyle','Hidden','-ExecutionPolicy','Bypass','-File','{base_dir / 'run_service.ps1'}' -WorkingDirectory '{base_dir}' -WindowStyle Hidden"
+                    )
+                    subprocess.Popen(["powershell.exe", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps_cmd], creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+                    return await JSONResponse({"ok": True, "restarting": True, "updated_clients": updated, "message": "สร้างรหัสลับใหม่และอัปเดตแอปที่เชื่อมอยู่แล้ว กำลังรีสตาร์ตระบบ (รอ 3 วินาที)"})(scope, receive, send)
+                except Exception as exc:
+                    return await JSONResponse({"ok": False, "message": str(exc)}, status_code=400)(scope, receive, send)
             if path == "/api/clients" and method == "GET":
                 import connectors
                 return await JSONResponse(connectors.list_clients_status(base_dir))(scope, receive, send)
@@ -1059,6 +1225,7 @@ button{{width:100%;padding:11px;border-radius:9px;border:none;background:#0284c7
                 if not isinstance(args, dict):
                     args = {}
                 fn = entry[0]
+                _record_activity(_detect_client_name(headers_dict), f"rest:{tool_name}", str(args.get("path") or args.get("query") or args.get("command") or ""))
                 res = await anyio.to_thread.run_sync(lambda: fn(**args))
                 return await JSONResponse({"ok": True, "result": res})(scope, receive, cors_send)
             except Exception as exc:
@@ -1069,13 +1236,19 @@ button{{width:100%;padding:11px;border-radius:9px;border:none;background:#0284c7
         # -------------------------------------------------------------------
         if MCP_SECRET and (path == prefix + "/mcp" or path.startswith(prefix + "/mcp/")):
             sub_scope = dict(scope, path=path[len(prefix):], raw_path=path[len(prefix):].encode())
+            if method == "POST":
+                receive = await _sniff_mcp_activity(receive, headers_dict)
             return await inner_http(sub_scope, receive, cors_send)
 
         if MCP_SECRET and (path == f"{prefix}/sse" or path.startswith(f"{prefix}/messages")):
+            if method == "POST":
+                receive = await _sniff_mcp_activity(receive, headers_dict)
             return await sse_prefixed(scope, receive, cors_send)
 
         if MCP_SECRET and (path == "/mcp" or path.startswith("/mcp/")):
             if _request_has_valid_auth(headers_dict, query_string):
+                if method == "POST":
+                    receive = await _sniff_mcp_activity(receive, headers_dict)
                 return await inner_http(scope, receive, cors_send)
             rm_url = f"{pub_origin}/.well-known/oauth-protected-resource"
             return await JSONResponse(
@@ -1102,7 +1275,7 @@ if __name__ == "__main__":
         mcp.run(transport="stdio")
     else:
         print("=" * 65)
-        print("🚀 Gemini PC Workspace Pro v3.0 - Universal AI MCP Server")
+        print("Gemini PC Workspace Pro v3.1 - Universal AI MCP Server")
         print(f"📂 Default Workspace: {WORKSPACE_DIR}")
         if not MCP_SECRET:
             raise SystemExit("ไม่มีรหัสลับ (.mcp_secret)")

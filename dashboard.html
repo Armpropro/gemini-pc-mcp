@@ -3,289 +3,1170 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Gemini PC Workspace Pro v3.0 — Universal AI Control Center</title>
+<title>Gemini PC Workspace Pro — ศูนย์ควบคุมระบบ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
 <style>
-  :root { --bg:#0b1020; --card:#131b2e; --card2:#0f1628; --border:#25314d; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:radial-gradient(circle at top,#16213e 0%,var(--bg) 60%); color:var(--text); min-height:100vh; padding:18px; }
-  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
-  .head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 18px; }
-  .title { font-size:18px; font-weight:800; display:flex; align-items:center; gap:10px; }
-  .badge { font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:999px; background:rgba(34,197,94,.15); color:var(--ok); border:1px solid rgba(34,197,94,.35); white-space:nowrap; }
-  .badge.warn { background:rgba(245,158,11,.15); color:var(--warn); border-color:rgba(245,158,11,.35); }
-  .badge.muted { background:rgba(148,163,184,.12); color:var(--muted); border-color:rgba(148,163,184,.25); }
-  .badge.blue { background:rgba(56,189,248,.15); color:var(--accent); border-color:rgba(56,189,248,.35); }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-  .clients-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(265px, 1fr)); gap:10px; }
-  .cloud-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:10px; }
-  @media(max-width:860px){ .grid,.clients-grid,.cloud-grid{ grid-template-columns:1fr; } }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
-  .subcard { background:var(--card2); border:1px solid var(--border); border-radius:11px; padding:11px 12px; display:flex; flex-direction:column; gap:7px; justify-content:space-between; }
-  .card h3 { margin:0; font-size:14.5px; color:var(--accent); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
-  .url-row { display:flex; gap:6px; align-items:center; background:#090d1a; border:1px solid var(--border); border-radius:9px; padding:6px 9px; font-family:Consolas,monospace; font-size:12px; color:#fde047; }
-  .url-row .lbl { color:#7dd3fc; font-weight:700; min-width:82px; font-family:system-ui,sans-serif; font-size:11.5px; }
-  .url-row .val { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  .between { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  button { cursor:pointer; border:1px solid var(--border); background:#1e293b; color:var(--text); border-radius:8px; padding:6px 11px; font-size:12px; font-weight:700; transition:.15s; }
-  button:hover { border-color:var(--accent); transform:translateY(-1px); }
-  button.primary { background:linear-gradient(135deg,#0284c7,#2563eb); border-color:#38bdf8; color:#fff; }
-  button.ok { background:rgba(34,197,94,.18); border-color:rgba(34,197,94,.5); color:#86efac; }
-  button.danger { background:rgba(239,68,68,.12); border-color:rgba(239,68,68,.4); color:#fca5a5; }
-  button.sm { padding:4px 9px; font-size:11.5px; }
-  input, select { background:#090d1a; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font-size:12.5px; outline:none; }
-  input:focus { border-color:var(--accent); }
-  .term-out { background:#050811; border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-family:Consolas,"Cascadia Code",monospace; font-size:12.5px; line-height:1.45; height:260px; overflow:auto; white-space:pre-wrap; word-break:break-word; color:#cbd5e1; }
-  .term-in-row { display:flex; gap:8px; align-items:center; background:#050811; border:1px solid var(--border); border-radius:10px; padding:6px 10px; }
-  .term-prompt { color:var(--ok); font-family:Consolas,monospace; font-weight:800; font-size:13px; }
-  .term-in { flex:1; border:none; background:transparent; font-family:Consolas,monospace; font-size:13px; padding:4px; }
-  .toast { font-size:12px; color:var(--muted); min-height:18px; }
-  .small { font-size:11.5px; color:var(--muted); line-height:1.45; }
-  pre.log { background:#050811; border:1px solid var(--border); border-radius:10px; padding:10px; font-family:Consolas,monospace; font-size:11.5px; height:150px; overflow:auto; margin:0; white-space:pre-wrap; color:#94a3b8; }
+  :root {
+    --bg: #f6f6f3;
+    --surface: #ffffff;
+    --surface-sub: #f1f1ed;
+    --border: #e4e4df;
+    --border-strong: #d0d0c8;
+    --ink: #18181b;
+    --muted: #5f5f68;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --ok: #15803d;
+    --ok-soft: #f0fdf4;
+    --ok-border: #bbf7d0;
+    --warn: #a16207;
+    --warn-soft: #fefce8;
+    --warn-border: #fde68a;
+    --err: #b91c1c;
+    --err-soft: #fef2f2;
+    --err-border: #fecaca;
+    --sans: "Noto Sans Thai", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", Consolas, "Cascadia Code", monospace;
+    --radius: 10px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.04);
+    --shadow-md: 0 6px 18px rgba(24, 24, 27, 0.06);
+  }
+
+  @keyframes viewEnter {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes rowEnter {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulseRing {
+    0% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.38); }
+    70% { box-shadow: 0 0 0 7px rgba(21, 128, 61, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0); }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes subtleBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 236px 1fr;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 8px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .brand-name { font-weight: 700; font-size: 14px; line-height: 1.25; letter-spacing: -0.01em; }
+  .brand-ver { font-size: 11.5px; color: var(--muted); }
+
+  .nav { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+  .nav-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background .18s var(--ease), color .18s var(--ease), transform .14s var(--ease);
+  }
+  .nav-btn::before {
+    content: "";
+    position: absolute;
+    left: -14px;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--accent);
+    transform: scaleY(0);
+    transition: transform .22s var(--ease);
+  }
+  .nav-btn:hover { background: var(--surface-sub); color: var(--ink); transform: translateX(2px); }
+  .nav-btn:active { transform: translateX(1px) scale(0.985); }
+  .nav-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .nav-btn.active::before { transform: scaleY(1); }
+  .nav-btn svg { width: 16px; height: 16px; flex-shrink: 0; transition: transform .18s var(--ease); }
+  .nav-btn:hover svg { transform: scale(1.06); }
+
+  .sidebar-foot {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .status-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    padding: 0 6px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--ok);
+    flex-shrink: 0;
+    transition: background .25s var(--ease);
+    animation: pulseRing 2.6s infinite;
+  }
+  .dot.warn { background: var(--warn); animation: none; }
+  .dot.err { background: var(--err); animation: none; }
+
+  /* Main content */
+  .main {
+    padding: 28px 32px 48px;
+    max-width: 980px;
+    width: 100%;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .page-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .page-sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+
+  .view { display: none; flex-direction: column; gap: 18px; }
+  .view.active {
+    display: flex;
+    animation: viewEnter .32s var(--ease) both;
+  }
+
+  /* Panels */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+    transition: border-color .2s var(--ease), box-shadow .22s var(--ease), transform .22s var(--ease);
+  }
+  .panel:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md);
+  }
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .panel-title { font-size: 14.5px; font-weight: 700; margin: 0; }
+  .panel-desc { font-size: 12.5px; color: var(--muted); margin: 2px 0 0; }
+
+  /* Key metrics bar */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow-sm);
+    transition: border-color .2s var(--ease), transform .2s var(--ease), box-shadow .2s var(--ease);
+    animation: rowEnter .35s var(--ease) both;
+  }
+  .metric:nth-child(2) { animation-delay: 50ms; }
+  .metric:nth-child(3) { animation-delay: 100ms; }
+  .metric:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+  .metric-k { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .metric-v { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+
+  /* URL inputs & controls */
+  .url-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .url-code {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    user-select: all;
+  }
+
+  .alt-list {
+    margin-top: 12px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .alt-row {
+    display: grid;
+    grid-template-columns: 112px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+  }
+  .alt-label { color: var(--muted); font-weight: 500; }
+  .alt-val {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-sub);
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease), transform .12s var(--ease), box-shadow .16s var(--ease);
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-sub); box-shadow: var(--shadow-sm); }
+  .btn:active:not(:disabled) { transform: scale(0.975); }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-danger { color: var(--err); border-color: var(--err-border); background: var(--surface); }
+  .btn-danger:hover:not(:disabled) { background: var(--err-soft); }
+  .btn-copied {
+    color: var(--ok) !important;
+    background: var(--ok-soft) !important;
+    border-color: var(--ok-border) !important;
+  }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+  .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .spinner {
+    width: 13px;
+    height: 13px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 999px;
+    display: inline-block;
+    animation: spin .7s linear infinite;
+  }
+
+  /* Pill badges */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--muted);
+  }
+  .pill.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-border); }
+  .pill.warn { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-border); }
+
+  /* Clean List Rows (Anti-Card-Soup) */
+  .seg-tabs {
+    display: inline-flex;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .seg-tab {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .18s var(--ease), color .18s var(--ease), box-shadow .18s var(--ease), transform .12s var(--ease);
+  }
+  .seg-tab:hover { color: var(--ink); }
+  .seg-tab:active { transform: scale(0.97); }
+  .seg-tab.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(0,0,0,.07);
+  }
+
+  .tab-pane-anim {
+    animation: viewEnter .26s var(--ease) both;
+  }
+
+  .list-table {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    transition: background .16s var(--ease), transform .16s var(--ease);
+    animation: rowEnter .28s var(--ease) both;
+  }
+  .list-row:nth-child(2) { animation-delay: 28ms; }
+  .list-row:nth-child(3) { animation-delay: 56ms; }
+  .list-row:nth-child(4) { animation-delay: 84ms; }
+  .list-row:nth-child(5) { animation-delay: 112ms; }
+  .list-row:nth-child(6) { animation-delay: 140ms; }
+  .list-row:last-child { border-bottom: none; }
+  .list-row:hover { background: #fafaf8; }
+  .list-main { min-width: 0; flex: 1; }
+  .list-name { font-weight: 600; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+  .list-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .list-path { font-family: var(--mono); font-size: 11px; color: #71717a; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  /* Forms */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+  input[type="text"], input[type="password"], select {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+  }
+
+  /* Terminal & Logs */
+  .console-box {
+    background: #141518;
+    color: #e4e4e7;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    height: 270px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .console-input {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    align-items: center;
+  }
+  .console-input input { font-family: var(--mono); font-size: 13px; }
+
+  /* Toast */
+  .toast-bar {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: var(--ink);
+    color: #fff;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 10px 28px rgba(0,0,0,.18);
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+    pointer-events: none;
+    transition: opacity .22s var(--ease), transform .24s var(--ease);
+    z-index: 50;
+    max-width: 440px;
+  }
+  .toast-bar.show { opacity: 1; transform: translateY(0) scale(1); }
+  .toast-bar svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.9; }
+
+  .test-banner {
+    margin-top: 10px;
+    font-size: 12.5px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--muted);
+    transition: background .22s var(--ease), border-color .22s var(--ease), color .22s var(--ease);
+  }
+  .test-banner.ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+  .test-banner.warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+  .test-banner.err { background: var(--err-soft); border-color: var(--err-border); color: var(--err); }
+  .test-banner.checking { animation: subtleBlink 1.3s ease-in-out infinite; }
+
+  .live-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ok);
+    background: var(--ok-soft);
+    border: 1px solid var(--ok-border);
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
+  .live-chip::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--ok);
+    animation: subtleBlink 1.6s ease-in-out infinite;
+  }
+
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .hint { font-size: 12.5px; color: var(--muted); }
+  .empty { padding: 28px; text-align: center; color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar {
+      position: static;
+      height: auto;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .nav { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+    .nav-btn { width: auto; white-space: nowrap; }
+    .sidebar-foot { display: none; }
+    .main { padding: 18px 16px 40px; }
+    .metrics, .form-grid { grid-template-columns: 1fr; }
+    .alt-row { grid-template-columns: 1fr; gap: 4px; }
+    .list-row { flex-direction: column; align-items: flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="head">
-    <div class="title">🤖 Gemini PC Workspace Pro v3.0 <span class="badge" id="srvBadge">● Universal MCP + SSE + OpenAPI</span></div>
-    <div class="row">
-      <button onclick="refreshAll()">🔄 รีเฟรช</button>
-      <button class="ok" onclick="svcAction('restart')">⚡ รีสตาร์ตระบบ</button>
-      <button class="danger" onclick="svcAction('stop')">⏹️ หยุดระบบ</button>
-      <button class="primary" onclick="testMcp()">🧪 ทดสอบ MCP</button>
-    </div>
-  </div>
+<div class="app">
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">PC Workspace Pro</div>
+          <div class="brand-ver" id="verTag">เวอร์ชัน 3.1.0</div>
+        </div>
+      </div>
 
-  <div class="grid">
-    <div class="card">
-      <h3><span>🔗 ลิงก์เชื่อมต่อสำหรับ AI ทุกค่าย (Universal Endpoints)</span><span class="badge warn" id="modeBadge">--</span></h3>
-      <div class="url-row">
-        <span class="lbl">MCP (หลัก)</span>
-        <span class="val" id="mcpUrl">กำลังโหลด...</span>
-        <button class="sm ok" onclick="copyText(curUrls.mcp_url)">คัดลอก</button>
-      </div>
-      <div class="url-row">
-        <span class="lbl">SSE (รอง)</span>
-        <span class="val" id="sseUrl">--</span>
-        <button class="sm" onclick="copyText(curUrls.sse_url)">คัดลอก</button>
-      </div>
-      <div class="url-row">
-        <span class="lbl">OpenAPI</span>
-        <span class="val" id="openapiUrl">--</span>
-        <button class="sm" onclick="copyText(curUrls.openapi_url)">คัดลอก</button>
-      </div>
-      <div class="url-row">
-        <span class="lbl">OAuth URL</span>
-        <span class="val" id="oauthUrl">--</span>
-        <button class="sm" onclick="copyText(curUrls.oauth_mcp_url)">คัดลอก</button>
-        <button class="sm" onclick="copyText(curUrls.secret)">🔑 คัดลอก PIN</button>
-      </div>
-      <div class="toast" id="linkStatus">รองรับ Gemini, ChatGPT, Claude, Codex, OpenCode, Freebuff, DeepSeek, Z.ai ครบทุกโปรโตคอล</div>
+      <nav class="nav" aria-label="เมนูหลัก">
+        <button class="nav-btn active" data-view="overview" onclick="switchView('overview')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h8V3H3zM13 21h8V11h-8zM13 3h8v4h-8zM3 21h8v-4H3z"/></svg>
+          ภาพรวมและลิงก์
+        </button>
+        <button class="nav-btn" data-view="clients" onclick="switchView('clients')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          เชื่อมต่อ AI ทุกค่าย
+        </button>
+        <button class="nav-btn" data-view="activity" onclick="switchView('activity')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          ประวัติงานและ Log
+        </button>
+        <button class="nav-btn" data-view="settings" onclick="switchView('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          เทอร์มินัลและตั้งค่า
+        </button>
+      </nav>
     </div>
 
-    <div class="card">
-      <h3><span>🌐 ตั้งค่าโดเมนถาวร (เครื่องใครเครื่องมัน)</span></h3>
-      <div class="row">
-        <select id="domMode" onchange="toggleModeFields()">
-          <option value="ngrok">ngrok Free Static Domain (ถาวรฟรี)</option>
-          <option value="cf_named">Cloudflare Named Tunnel (โดเมนตัวเอง)</option>
-          <option value="cf_quick">Cloudflare Quick Tunnel (ฟรีทันที ไม่ต้องสมัคร)</option>
-        </select>
-        <input id="domVal" placeholder="เช่น abc-123.ngrok-free.app" style="flex:1;min-width:180px;" />
+    <div class="sidebar-foot">
+      <div class="status-line">
+        <span class="dot" id="sideDot"></span>
+        <span id="sideStatus">กำลังตรวจสอบสถานะ...</span>
       </div>
-      <div class="row" id="tokRow">
-        <input id="tokVal" placeholder="ngrok Authtoken (ใส่เฉพาะครั้งแรก)" style="flex:1;" />
-        <button onclick="saveDomain(false)">💾 บันทึก</button>
-        <button class="primary" onclick="saveDomain(true)">⚡ บันทึก + รีสตาร์ต</button>
+      <div class="row" style="padding:0 4px;">
+        <button class="btn btn-sm" style="flex:1;" onclick="svcAction('restart')">รีสตาร์ต</button>
+        <button class="btn btn-sm btn-danger" onclick="svcAction('stop')">หยุด</button>
       </div>
-      <div class="small">💡 แนะนำ <b>ngrok Free Static Domain</b> เพื่อรับลิงก์ถาวรตลอดชีพ ใช้เชื่อมต่อกับ ChatGPT / Claude.ai / Google Gemini ได้โดยไม่ต้องเปลี่ยนลิงก์ทุกชั่วโมง</div>
-      <div class="toast" id="domStatus"></div>
     </div>
-  </div>
+  </aside>
 
-  <div class="card">
-    <h3>
-      <span>⚡ ศูนย์เชื่อมต่อแอป AI บนเครื่อง PC ในคลิกเดียว (Desktop &amp; Coding Agents)</span>
-      <div class="row">
-        <span class="small" id="hubSummary">กำลังสแกนแอปในเครื่อง...</span>
-        <button class="ok" onclick="connectClient('all')">⚡ เชื่อมต่อทุกตัวที่พบในเครื่อง (1 คลิก)</button>
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title" id="pageTitle">ภาพรวมและลิงก์เชื่อมต่อ</h1>
+        <p class="page-sub" id="pageSub">คัดลอกลิงก์ด้านล่างเพื่อเชื่อมต่อ Google Gemini, ChatGPT, Claude หรือแอป AI บนเครื่องของคุณ</p>
       </div>
-    </h3>
-    <div class="clients-grid" id="localClientsBox">กำลังโหลดรายการ...</div>
-  </div>
-
-  <div class="card">
-    <h3>
-      <span>🌍 ศูนย์เชื่อมต่อ AI บนเว็บและคลาวด์ (Web AI &amp; Multi-Model Clients)</span>
-      <span class="badge blue">Gemini • ChatGPT • Claude • DeepSeek • Z.ai</span>
-    </h3>
-    <div class="cloud-grid" id="cloudGuidesBox">กำลังโหลดคู่มือ...</div>
-  </div>
-
-  <div class="card">
-    <h3>
-      <span>💻 Terminal ในตัว (รันคำสั่งบนเครื่องนี้ทันที)</span>
       <div class="row">
-        <input id="cwdIn" value="." placeholder="Working Dir" style="width:220px;font-family:Consolas,monospace;font-size:12px;" />
-        <button onclick="quickCmd('dir')">dir</button>
-        <button onclick="quickCmd('git status')">git status</button>
-        <button onclick="quickCmd('python --version')">python -v</button>
-        <button onclick="quickCmd('ipconfig')">ipconfig</button>
-        <button onclick="document.getElementById('termOut').textContent=''">🧹 Clear</button>
+        <button class="btn" id="refreshAllBtn" onclick="refreshAll(this)">รีเฟรชข้อมูล</button>
+        <button class="btn btn-primary" id="liveTestBtn" onclick="runLiveTest(this)">ทดสอบเชื่อมต่อจริง</button>
       </div>
-    </h3>
-    <div class="term-out" id="termOut">Gemini PC Workspace Pro Built-in Terminal พร้อมใช้งาน...\n</div>
-    <div class="term-in-row">
-      <span class="term-prompt">PS&gt;</span>
-      <input id="termIn" class="term-in" placeholder="พิมพ์คำสั่ง แล้วกด Enter (รองรับ ↑/↓ ประวัติคำสั่ง)..." />
-      <button class="primary" onclick="runTerm()">▶ Run</button>
     </div>
-  </div>
 
-  <div class="card">
-    <h3>
-      <span>📜 บันทึกการทำงาน (Live Logs)</span>
-      <div class="row">
-        <button onclick="loadLog('service')">service.log</button>
-        <button onclick="loadLog('tunnel')">tunnel.log</button>
-        <button onclick="loadLog('stdout')">server_stdout.log</button>
+    <!-- VIEW 1: OVERVIEW -->
+    <section class="view active" id="view-overview">
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-k">สถานะระบบ</div>
+          <div class="metric-v"><span class="dot" id="srvDot"></span><span id="srvStateText">พร้อมใช้งาน (Port 8000)</span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-k">โหมดลิงก์สาธารณะ</div>
+          <div class="metric-v" id="modeText">--</div>
+        </div>
+        <div class="metric">
+          <div class="metric-k">แอปบนเครื่องที่เชื่อมแล้ว</div>
+          <div class="metric-v" id="connectedStat">--</div>
+        </div>
       </div>
-    </h3>
-    <pre class="log" id="logBox">กดเลือกไฟล์ Log ด้านบนเพื่อดูสถานะล่าสุด...</pre>
-  </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">ลิงก์ MCP หลักสำหรับใช้งาน</h2>
+            <p class="panel-desc">รองรับทั้ง Google Gemini, ChatGPT Connectors, Claude.ai, Codex, Cursor และ OpenCode</p>
+          </div>
+          <button class="btn btn-primary" onclick="copyText(curUrls.mcp_url, 'คัดลอกลิงก์ MCP หลักแล้ว', this)">คัดลอกลิงก์</button>
+        </div>
+
+        <div class="url-field">
+          <span class="url-code" id="mcpUrl">กำลังโหลด...</span>
+          <button class="btn btn-sm" onclick="copyText(curUrls.mcp_url, 'คัดลอกลิงก์ MCP หลักแล้ว', this)">คัดลอก</button>
+        </div>
+
+        <div class="test-banner" id="testSummary">กดปุ่ม "ทดสอบเชื่อมต่อจริง" ด้านบนขวาเพื่อเช็กทั้งเครื่องตัวเองและอุโมงค์สาธารณะ</div>
+
+        <div class="alt-list">
+          <div class="alt-row">
+            <span class="alt-label">Legacy SSE</span>
+            <span class="alt-val" id="sseUrl">--</span>
+            <button class="btn btn-sm" onclick="copyText(curUrls.sse_url, 'คัดลอกลิงก์ SSE แล้ว', this)">คัดลอก</button>
+          </div>
+          <div class="alt-row">
+            <span class="alt-label">OpenAPI 3.1</span>
+            <span class="alt-val" id="openapiUrl">--</span>
+            <button class="btn btn-sm" onclick="copyText(curUrls.openapi_url, 'คัดลอกลิงก์ OpenAPI แล้ว', this)">คัดลอก</button>
+          </div>
+          <div class="alt-row">
+            <span class="alt-label">OAuth / PIN</span>
+            <span class="alt-val" id="oauthUrl">--</span>
+            <div class="row">
+              <button class="btn btn-sm" onclick="copyText(curUrls.oauth_mcp_url, 'คัดลอกลิงก์ OAuth แล้ว', this)">คัดลอก URL</button>
+              <button class="btn btn-sm" onclick="copyText(curUrls.secret, 'คัดลอกรหัสลับ (PIN) แล้ว', this)">คัดลอก PIN</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">เริ่มต้นใช้งานใน 3 ขั้นตอน</h2>
+            <p class="panel-desc">Gemini PC Workspace Pro พร้อมทำงานเบื้องหลังอัตโนมัติทุกครั้งที่เปิด Windows</p>
+          </div>
+          <button class="btn" onclick="switchView('clients')">ไปหน้าเชื่อม AI ทั้งหมด</button>
+        </div>
+        <div class="list-table">
+          <div class="list-row">
+            <div class="list-main">
+              <div class="list-name">1. เชื่อมแอป AI บนเครื่อง PC</div>
+              <div class="list-meta">กดเชื่อมต่อ OpenCode, Freebuff, Codex, Claude Code, Antigravity และ Hermes ได้ในคลิกเดียว</div>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="connectClient('all')">เชื่อมแอปในเครื่องทั้งหมด</button>
+          </div>
+          <div class="list-row">
+            <div class="list-main">
+              <div class="list-name">2. เชื่อม AI บนเว็บ (Gemini / ChatGPT / Claude.ai)</div>
+              <div class="list-meta">เปิดเมนู Connectors แล้ววางลิงก์ MCP หลักด้านบน (ChatGPT มีเครื่องมือ search และ fetch ให้พร้อมแล้ว)</div>
+            </div>
+            <button class="btn btn-sm" onclick="switchView('clients'); setClientTab('cloud');">ดูวิธีทีละแพลตฟอร์ม</button>
+          </div>
+          <div class="list-row">
+            <div class="list-main">
+              <div class="list-name">3. ตั้งลิงก์ถาวรฟรี (ไม่เปลี่ยนทุกชั่วโมง)</div>
+              <div class="list-meta">ใส่ Static Domain จาก ngrok หรือ Cloudflare Tunnel เพื่อใช้ลิงก์เดิมตลอดไป</div>
+            </div>
+            <button class="btn btn-sm" onclick="switchView('settings')">ตั้งค่าโดเมนถาวร</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: AI CONNECTORS -->
+    <section class="view" id="view-clients">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="seg-tabs" role="tablist">
+            <button class="seg-tab active" id="tabLocalBtn" onclick="setClientTab('local')">แอปบนเครื่อง PC</button>
+            <button class="seg-tab" id="tabCloudBtn" onclick="setClientTab('cloud')">AI บนเว็บและคลาวด์</button>
+          </div>
+          <button class="btn btn-primary" id="connectAllBtn" onclick="connectClient('all')">เชื่อมต่อแอปที่ตรวจพบทั้งหมด</button>
+        </div>
+
+        <div id="panelLocalClients">
+          <div class="list-table" id="localClientsBox">
+            <div class="empty">กำลังสแกนแอป AI ในเครื่อง...</div>
+          </div>
+        </div>
+
+        <div id="panelCloudGuides" style="display:none;">
+          <div class="list-table" id="cloudGuidesBox">
+            <div class="empty">กำลังโหลดรายการแพลตฟอร์ม...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ACTIVITY & LOGS -->
+    <section class="view" id="view-activity">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">ประวัติคำสั่งที่ AI เรียกใช้งานล่าสุด</h2>
+            <p class="panel-desc">ตรวจสอบแบบเรียลไทม์ว่า Gemini, ChatGPT, Claude หรือ Agent ตัวไหนสั่งทำงานอะไรบนเครื่อง</p>
+          </div>
+          <div class="row">
+            <span class="live-chip">Live</span>
+            <button class="btn btn-sm" onclick="refreshActivity(this)">รีเฟรชรายการ</button>
+          </div>
+        </div>
+        <div class="list-table" id="activityBox">
+          <div class="empty">ยังไม่มีรายการเรียกใช้งานในเซสชันนี้</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">บันทึกการทำงานของระบบ (System Logs)</h2>
+            <p class="panel-desc">ใช้ตรวจสอบสถานะเซอร์วิสเบื้องหลังและการเชื่อมต่อ Tunnel</p>
+          </div>
+          <div class="seg-tabs">
+            <button class="seg-tab active" onclick="loadLog('service', this)">service.log</button>
+            <button class="seg-tab" onclick="loadLog('tunnel', this)">tunnel.log</button>
+            <button class="seg-tab" onclick="loadLog('stdout', this)">server_stdout.log</button>
+          </div>
+        </div>
+        <pre class="console-box" id="logBox" style="height:220px;margin:0;">กำลังโหลดบันทึก...</pre>
+      </div>
+    </section>
+
+    <!-- VIEW 4: SETTINGS & TERMINAL -->
+    <section class="view" id="view-settings">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">ตั้งค่าโดเมนถาวร</h2>
+            <p class="panel-desc">เปลี่ยนเป็นโดเมนถาวรฟรีจาก ngrok หรือ Cloudflare แล้วกดบันทึกและรีสตาร์ต</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="domMode">รูปแบบการเชื่อมต่อ</label>
+            <select id="domMode" onchange="toggleModeFields()">
+              <option value="ngrok">ngrok Free Static Domain (ลิงก์ถาวรฟรี)</option>
+              <option value="cf_named">Cloudflare Named Tunnel (ใช้โดเมนตัวเอง)</option>
+              <option value="cf_quick">Cloudflare Quick Tunnel (ฟรีทันที ชั่วคราว)</option>
+            </select>
+          </div>
+          <div class="field" id="domField">
+            <label for="domVal" id="domLbl">ชื่อโดเมน (Domain)</label>
+            <input type="text" id="domVal" placeholder="เช่น abc-123.ngrok-free.app" />
+          </div>
+          <div class="field" id="tokField" style="grid-column:1 / -1;">
+            <label for="tokVal" id="tokLbl">Authtoken / Tunnel Token</label>
+            <input type="text" id="tokVal" placeholder="วาง Token ของคุณ (ngrok ใส่เฉพาะครั้งแรก)" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px;">
+          <button class="btn" onclick="saveDomain(false)">บันทึกค่า</button>
+          <button class="btn btn-primary" onclick="saveDomain(true)">บันทึกและรีสตาร์ตระบบ</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">โฟลเดอร์ทำงานและความปลอดภัย</h2>
+            <p class="panel-desc">กำหนดโฟลเดอร์เริ่มต้น ขอบเขตสิทธิ์ของ AI หรือเปลี่ยนรหัสลับใหม่</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="wsPathIn">โฟลเดอร์เริ่มต้น (Workspace)</label>
+            <input type="text" id="wsPathIn" placeholder="เช่น C:\Users\Name\Documents" />
+          </div>
+          <div class="field">
+            <label for="scopeIn">ขอบเขตการเข้าถึงไฟล์ของ AI</label>
+            <select id="scopeIn">
+              <option value="full">เข้าถึงทั้งเครื่อง (Full PC Access)</option>
+              <option value="workspace_only">จำกัดเฉพาะโฟลเดอร์ Workspace เท่านั้น</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px;justify-content:space-between;">
+          <button class="btn btn-primary" onclick="saveWorkspaceSettings()">บันทึกการตั้งค่าความปลอดภัย</button>
+          <button class="btn btn-danger" onclick="rotateSecret()">สร้างรหัสลับ (.mcp_secret) ใหม่</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">เทอร์มินัลในตัว (Built-in Terminal)</h2>
+            <p class="panel-desc">รันคำสั่งบนเครื่องนี้ได้ทันที (เปิดใช้งานเฉพาะหน้าจอ localhost ของคุณเท่านั้น)</p>
+          </div>
+          <div class="row">
+            <input type="text" id="cwdIn" value="." placeholder="Working Dir" style="width:210px;font-family:var(--mono);font-size:12px;" />
+            <button class="btn btn-sm" onclick="quickCmd('dir')">dir</button>
+            <button class="btn btn-sm" onclick="quickCmd('git status')">git status</button>
+            <button class="btn btn-sm" onclick="quickCmd('python --version')">python -v</button>
+            <button class="btn btn-sm" onclick="document.getElementById('termOut').textContent=''">ล้างหน้าจอ</button>
+          </div>
+        </div>
+        <div class="console-box" id="termOut">PC Workspace Terminal พร้อมใช้งาน...&#10;</div>
+        <div class="console-input">
+          <input type="text" id="termIn" placeholder="พิมพ์คำสั่ง แล้วกด Enter (รองรับลูกศรขึ้น/ลงดูประวัติ)..." />
+          <button class="btn btn-primary" onclick="runTerm()">รันคำสั่ง</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast-bar" id="toast" role="status" aria-live="polite">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toastText"></span>
 </div>
 
 <script>
-let curUrls = {}, activeLog = 'service';
-const hist = []; let hIdx = -1;
+let curUrls = {};
+let activeLog = 'service';
+let activeView = 'overview';
+let activityTimer = null;
+const hist = [];
+let hIdx = -1;
+let toastTimer = null;
+const CHECK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+const VIEW_META = {
+  overview: ['ภาพรวมและลิงก์เชื่อมต่อ', 'คัดลอกลิงก์ด้านล่างเพื่อเชื่อมต่อ Google Gemini, ChatGPT, Claude หรือแอป AI บนเครื่องของคุณ'],
+  clients: ['เชื่อมต่อ AI ทุกค่าย', 'เชื่อมแอปบนเครื่อง PC ในคลิกเดียว หรือคัดลอกวิธีตั้งค่าสำหรับ AI บนเว็บและคลาวด์'],
+  activity: ['ประวัติงานและ Log', 'ติดตามคำสั่งล่าสุดที่ AI เรียกใช้บนเครื่อง พร้อมดูบันทึกการทำงานของระบบ'],
+  settings: ['เทอร์มินัลและตั้งค่า', 'ตั้งค่าโดเมนถาวร กำหนดโฟลเดอร์ทำงาน เปลี่ยนรหัสลับ และรันคำสั่งผ่านเทอร์มินัล']
+};
 
 function esc(s) {
   return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-function copyText(val) {
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  const txt = document.getElementById('toastText');
+  if (txt) txt.textContent = msg;
+  else el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function setBtnBusy(btn, busy, busyLabel) {
+  if (!btn) return;
+  if (busy) {
+    if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>${esc(busyLabel || 'กำลังทำงาน...')}</span>`;
+  } else {
+    btn.disabled = false;
+    if (btn.dataset.origHtml) {
+      btn.innerHTML = btn.dataset.origHtml;
+      delete btn.dataset.origHtml;
+    }
+  }
+}
+
+function copyText(val, label, btn) {
   if (!val) return;
   navigator.clipboard.writeText(val).then(() => {
-    document.getElementById('linkStatus').textContent = '✅ คัดลอกลง Clipboard แล้ว: ' + val;
+    showToast(label || 'คัดลอกเรียบร้อยแล้ว');
+    if (btn) {
+      const orig = btn.dataset.origCopy || btn.innerHTML;
+      btn.dataset.origCopy = orig;
+      btn.classList.add('btn-copied');
+      btn.innerHTML = CHECK_SVG + '<span>คัดลอกแล้ว</span>';
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
+        btn.classList.remove('btn-copied');
+        btn.innerHTML = btn.dataset.origCopy || orig;
+      }, 1600);
+    }
+  }).catch(() => showToast('ไม่สามารถคัดลอกอัตโนมัติได้'));
+}
+
+function switchView(name) {
+  activeView = name;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  document.querySelectorAll('.view').forEach(v => {
+    const isTarget = (v.id === 'view-' + name);
+    v.classList.remove('active');
+    if (isTarget) {
+      void v.offsetWidth;
+      v.classList.add('active');
+    }
   });
+  const meta = VIEW_META[name] || VIEW_META.overview;
+  document.getElementById('pageTitle').textContent = meta[0];
+  document.getElementById('pageSub').textContent = meta[1];
+  clearInterval(activityTimer);
+  if (name === 'activity') {
+    refreshActivity();
+    loadLog(activeLog);
+    activityTimer = setInterval(() => {
+      if (activeView === 'activity') refreshActivity();
+    }, 4000);
+  }
+}
+
+function setClientTab(tab) {
+  const isLocal = (tab === 'local');
+  document.getElementById('tabLocalBtn').classList.toggle('active', isLocal);
+  document.getElementById('tabCloudBtn').classList.toggle('active', !isLocal);
+  const localPane = document.getElementById('panelLocalClients');
+  const cloudPane = document.getElementById('panelCloudGuides');
+  localPane.style.display = isLocal ? '' : 'none';
+  cloudPane.style.display = isLocal ? 'none' : '';
+  const target = isLocal ? localPane : cloudPane;
+  target.classList.remove('tab-pane-anim');
+  void target.offsetWidth;
+  target.classList.add('tab-pane-anim');
+  document.getElementById('connectAllBtn').style.display = isLocal ? '' : 'none';
+}
+
+function setOfflineState() {
+  document.getElementById('sideStatus').textContent = 'กำลังเชื่อมต่อใหม่ / ออฟไลน์';
+  document.getElementById('sideDot').className = 'dot err';
+  document.getElementById('srvDot').className = 'dot err';
+  document.getElementById('srvStateText').textContent = 'ไม่สามารถติดต่อ Localhost ได้';
 }
 
 async function refreshStatus() {
-  const r = await fetch('/api/status');
-  const d = await r.json();
-  curUrls = d;
-  document.getElementById('mcpUrl').textContent = d.mcp_url || '';
-  document.getElementById('sseUrl').textContent = d.sse_url || '';
-  document.getElementById('openapiUrl').textContent = d.openapi_url || '';
-  document.getElementById('oauthUrl').textContent = d.oauth_mcp_url || '';
-  document.getElementById('modeBadge').textContent = d.tunnel_mode || 'local';
-  if (d.workspace && document.getElementById('cwdIn').value === '.') {
-    document.getElementById('cwdIn').value = d.workspace;
+  try {
+    const r = await fetch('/api/status');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    curUrls = d;
+    document.getElementById('verTag').textContent = 'เวอร์ชัน ' + (d.version || '3.1.0');
+    document.getElementById('mcpUrl').textContent = d.mcp_url || '';
+    document.getElementById('sseUrl').textContent = d.sse_url || '';
+    document.getElementById('openapiUrl').textContent = d.openapi_url || '';
+    document.getElementById('oauthUrl').textContent = d.oauth_mcp_url || '';
+
+    const modeLabels = { ngrok: 'ngrok Static (ถาวร)', cf_named: 'Cloudflare Named (ถาวร)', cf_quick: 'Cloudflare Quick (ชั่วคราว)' };
+    document.getElementById('modeText').textContent = modeLabels[d.tunnel_mode] || d.tunnel_mode || '--';
+    document.getElementById('sideStatus').textContent = 'ออนไลน์ (Localhost)';
+    document.getElementById('sideDot').className = 'dot';
+    document.getElementById('srvDot').className = 'dot';
+    document.getElementById('srvStateText').textContent = 'พร้อมใช้งาน (Port ' + (d.port || 8000) + ')';
+
+    const domModeEl = document.getElementById('domMode');
+    if (domModeEl && d.tunnel_mode && domModeEl.dataset.synced !== '1') {
+      domModeEl.value = d.tunnel_mode;
+      domModeEl.dataset.synced = '1';
+      toggleModeFields();
+    }
+
+    if (d.workspace) {
+      document.getElementById('wsPathIn').value = d.workspace;
+      if (document.getElementById('cwdIn').value === '.') document.getElementById('cwdIn').value = d.workspace;
+    }
+    if (d.access_scope) document.getElementById('scopeIn').value = d.access_scope;
+  } catch (e) {
+    setOfflineState();
   }
-  loadLog(activeLog);
 }
 
 async function refreshClients() {
-  const r = await fetch('/api/clients');
-  const d = await r.json();
-  const list = d.local_clients || [];
-  const connectedCnt = list.filter(x => x.connected).length;
-  const detectedCnt = list.filter(x => x.detected).length;
-  document.getElementById('hubSummary').textContent = `ตรวจพบ ${detectedCnt} แอป • เชื่อมแล้ว ${connectedCnt}/${list.length}`;
-
-  const box = document.getElementById('localClientsBox');
-  box.innerHTML = list.map(c => {
-    const badge = c.connected
-      ? '<span class="badge">● เชื่อมแล้ว</span>'
-      : (c.detected ? '<span class="badge warn">พบในเครื่อง</span>' : '<span class="badge muted">ยังไม่พบ</span>');
-    const btn = c.connected
-      ? `<button class="sm" onclick="connectClient('${esc(c.id)}')">อัปเดต</button><button class="sm danger" onclick="disconnectClient('${esc(c.id)}')">ตัดการเชื่อม</button>`
-      : `<button class="sm ok" onclick="connectClient('${esc(c.id)}')">⚡ เชื่อม 1 คลิก</button>`;
-    return `<div class="subcard">
-      <div class="between"><b>${esc(c.name)}</b>${badge}</div>
-      <div class="small">${esc(c.note)}</div>
-      <div class="small" style="font-family:Consolas,monospace;font-size:10.5px;word-break:break-all;opacity:.75;">${esc(c.config_path)}</div>
-      <div class="row">${btn}</div>
-    </div>`;
-  }).join('');
-
-  const cbox = document.getElementById('cloudGuidesBox');
-  cbox.innerHTML = (d.cloud_guides || []).map(g => {
-    const openBtn = g.open_url ? `<button class="sm primary" onclick="window.open('${esc(g.open_url)}','_blank')">เปิดเว็บ</button>` : '';
-    return `<div class="subcard">
-      <div class="between"><b>${esc(g.name)}</b><span class="badge blue">${esc(g.badge)}</span></div>
-      <div class="url-row"><span class="val">${esc(g.url)}</span><button class="sm ok" onclick="copyText('${esc(g.url)}')">คัดลอก</button>${openBtn}</div>
-      <div class="small">${esc(g.steps)}</div>
-    </div>`;
-  }).join('');
-}
-
-async function refreshAll() {
-  await Promise.all([refreshStatus(), refreshClients()]);
-}
-
-async function connectClient(id) {
-  const el = document.getElementById('hubSummary');
-  el.textContent = '⏳ กำลังเชื่อมต่อ...';
-  const r = await fetch('/api/clients/connect', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ id })
-  });
-  const d = await r.json();
-  document.getElementById('linkStatus').textContent = d.message || (d.ok ? '✅ เชื่อมต่อสำเร็จ' : '❌ ผิดพลาด');
-  await refreshClients();
-}
-
-async function disconnectClient(id) {
-  const r = await fetch('/api/clients/disconnect', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ id })
-  });
-  const d = await r.json();
-  document.getElementById('linkStatus').textContent = d.message || 'ดำเนินการแล้ว';
-  await refreshClients();
-}
-
-async function testMcp() {
-  const el = document.getElementById('linkStatus');
-  el.textContent = '⏳ กำลังทดสอบเชื่อมต่อ...';
   try {
-    const r = await fetch('/' + curUrls.secret + '/mcp', {
+    const r = await fetch('/api/clients');
+    if (!r.ok) return;
+    const d = await r.json();
+    const list = d.local_clients || [];
+    const connected = list.filter(x => x.connected).length;
+    const detected = list.filter(x => x.detected).length;
+    document.getElementById('connectedStat').textContent = `${connected} แอป (พบ ${detected} แอปในเครื่อง)`;
+
+    document.getElementById('localClientsBox').innerHTML = list.map(c => {
+      const pill = c.connected
+        ? '<span class="pill ok">เชื่อมต่อแล้ว</span>'
+        : (c.detected ? '<span class="pill warn">พบในเครื่อง</span>' : '<span class="pill">ยังไม่พบ</span>');
+      const actions = c.connected
+        ? `<button class="btn btn-sm" onclick="connectClient('${esc(c.id)}', this)">อัปเดต</button><button class="btn btn-sm btn-danger" onclick="disconnectClient('${esc(c.id)}', this)">ยกเลิก</button>`
+        : `<button class="btn btn-sm btn-primary" onclick="connectClient('${esc(c.id)}', this)">เชื่อมต่อ</button>`;
+      return `<div class="list-row">
+        <div class="list-main">
+          <div class="list-name">${esc(c.name)} ${pill}</div>
+          <div class="list-meta">${esc(c.note)}</div>
+          <div class="list-path">${esc(c.config_path)}</div>
+        </div>
+        <div class="list-actions">${actions}</div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('cloudGuidesBox').innerHTML = (d.cloud_guides || []).map(g => {
+      const openBtn = g.open_url ? `<a class="btn btn-sm" style="text-decoration:none;" href="${esc(g.open_url)}" target="_blank" rel="noopener">เปิดเว็บ</a>` : '';
+      return `<div class="list-row">
+        <div class="list-main">
+          <div class="list-name">${esc(g.name)} <span class="pill">${esc(g.badge)}</span></div>
+          <div class="list-meta">${esc(g.steps)}</div>
+          <div class="list-path">${esc(g.url)}</div>
+        </div>
+        <div class="list-actions">
+          <button class="btn btn-sm btn-primary" onclick="copyText('${esc(g.url)}', 'คัดลอกลิงก์สำหรับ ${esc(g.name)} แล้ว', this)">คัดลอกลิงก์</button>
+          ${openBtn}
+        </div>
+      </div>`;
+    }).join('');
+  } catch (e) {}
+}
+
+async function refreshActivity(btn) {
+  setBtnBusy(btn, true, 'กำลังโหลด...');
+  try {
+    const r = await fetch('/api/activity');
+    if (!r.ok) return;
+    const d = await r.json();
+    const items = d.items || [];
+    const box = document.getElementById('activityBox');
+    if (!items.length) {
+      box.innerHTML = '<div class="empty">ยังไม่มีรายการเรียกใช้งานในเซสชันนี้</div>';
+      return;
+    }
+    box.innerHTML = items.map(it => `
+      <div class="list-row">
+        <div class="list-main">
+          <div class="list-name">${esc(it.action)} <span class="pill">${esc(it.client)}</span></div>
+          <div class="list-path">${esc(it.detail || '-')}</div>
+        </div>
+        <span class="hint" style="font-family:var(--mono);font-size:12px;">${esc(it.time)}</span>
+      </div>
+    `).join('');
+  } finally {
+    setBtnBusy(btn, false);
+  }
+}
+
+async function refreshAll(btn) {
+  setBtnBusy(btn, true, 'กำลังรีเฟรช...');
+  try {
+    await Promise.all([refreshStatus(), refreshClients(), refreshActivity()]);
+  } finally {
+    setBtnBusy(btn, false);
+  }
+}
+
+async function connectClient(id, btn) {
+  setBtnBusy(btn, true, 'กำลังเชื่อม...');
+  showToast('กำลังเชื่อมต่อ...');
+  try {
+    const r = await fetch('/api/clients/connect', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' },
-      body: JSON.stringify({ jsonrpc:'2.0', id:1, method:'initialize', params:{ protocolVersion:'2024-11-05', capabilities:{}, clientInfo:{ name:'webui', version:'1.0' } } })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id })
     });
-    el.textContent = r.ok ? '🟢 MCP ทำงานปกติ 100% (HTTP ' + r.status + ')' : '⚠️ HTTP ' + r.status;
-  } catch (e) { el.textContent = '❌ ทดสอบไม่สำเร็จ: ' + e.message; }
+    const d = await r.json();
+    showToast(d.message || (d.ok ? 'เชื่อมต่อสำเร็จ' : 'เกิดข้อผิดพลาด'));
+    await refreshClients();
+  } catch (e) {
+    showToast('เชื่อมต่อไม่สำเร็จ: ' + e.message);
+  } finally {
+    setBtnBusy(btn, false);
+  }
+}
+
+async function disconnectClient(id, btn) {
+  setBtnBusy(btn, true, 'กำลังยกเลิก...');
+  try {
+    const r = await fetch('/api/clients/disconnect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id })
+    });
+    const d = await r.json();
+    showToast(d.message || 'ยกเลิกการเชื่อมต่อแล้ว');
+    await refreshClients();
+  } catch (e) {
+    showToast('ผิดพลาด: ' + e.message);
+  } finally {
+    setBtnBusy(btn, false);
+  }
+}
+
+async function runLiveTest(btn) {
+  const el = document.getElementById('testSummary');
+  setBtnBusy(btn, true, 'กำลังทดสอบ...');
+  el.className = 'test-banner checking';
+  el.textContent = 'กำลังส่งคำสั่งทดสอบไปยัง Localhost และ Public Tunnel...';
+  try {
+    const r = await fetch('/api/test', { method: 'POST' });
+    const d = await r.json();
+    const loc = d.local || {};
+    const pub = d.public || {};
+    if (d.ok) {
+      el.className = 'test-banner ok';
+      el.textContent = `พร้อมใช้งานทั้งหมด — Local: OK (${loc.latency_ms} ms) | Public URL: OK (${pub.latency_ms} ms)`;
+      showToast('ทดสอบระบบผ่านทั้งหมด');
+    } else {
+      el.className = 'test-banner warn';
+      el.textContent = `Local: ${loc.ok ? 'OK' : 'Error'} | Public URL: ${pub.ok ? 'OK' : (pub.error || 'HTTP ' + pub.status)}`;
+      showToast('พบบางส่วนที่ยังไม่พร้อม ตรวจสอบข้อความสถานะ');
+    }
+  } catch (e) {
+    el.className = 'test-banner err';
+    el.textContent = 'ไม่สามารถทดสอบได้: ' + e.message;
+    showToast('ไม่สามารถทดสอบได้');
+  } finally {
+    setBtnBusy(btn, false);
+  }
 }
 
 async function svcAction(action) {
-  if (action === 'stop' && !confirm('ต้องการหยุดระบบ MCP และ Tunnel พื้นหลังทั้งหมดใช่หรือไม่?')) return;
-  const st = document.getElementById('linkStatus');
-  st.textContent = action === 'restart' ? '⏳ กำลังรีสตาร์ตระบบ...' : '⏳ กำลังหยุดระบบ...';
+  if (action === 'stop' && !confirm('ต้องการหยุดเซอร์วิส MCP และ Tunnel พื้นหลังทั้งหมดใช่หรือไม่?')) return;
+  showToast(action === 'restart' ? 'กำลังรีสตาร์ตระบบ (รอประมาณ 3 วินาที)...' : 'กำลังหยุดระบบ...');
   try {
     const r = await fetch('/api/service', {
-      method:'POST', headers:{'Content-Type':'application/json'},
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action })
     });
     const d = await r.json();
-    st.textContent = d.message || 'ดำเนินการแล้ว';
+    showToast(d.message || 'ดำเนินการเรียบร้อย');
     if (action === 'restart') setTimeout(refreshAll, 4000);
-  } catch (e) { st.textContent = '❌ ' + e.message; }
+  } catch (e) {
+    showToast('ผิดพลาด: ' + e.message);
+  }
 }
 
 function toggleModeFields() {
   const m = document.getElementById('domMode').value;
-  const domEl = document.getElementById('domVal');
-  const tokEl = document.getElementById('tokVal');
-  domEl.style.display = (m === 'cf_quick') ? 'none' : '';
-  tokEl.style.display = (m === 'cf_quick') ? 'none' : '';
+  const hide = (m === 'cf_quick');
+  document.getElementById('domField').style.display = hide ? 'none' : '';
+  document.getElementById('tokField').style.display = hide ? 'none' : '';
   if (m === 'cf_named') {
-    domEl.placeholder = 'เช่น mcp.yourdomain.com';
-    tokEl.placeholder = 'Cloudflare Tunnel Token (eyJ...)';
+    document.getElementById('domLbl').textContent = 'Hostname ของโดเมน';
+    document.getElementById('domVal').placeholder = 'เช่น mcp.yourdomain.com';
+    document.getElementById('tokLbl').textContent = 'Cloudflare Tunnel Token';
+    document.getElementById('tokVal').placeholder = 'วาง Token ที่ขึ้นต้นด้วย eyJ...';
   } else {
-    domEl.placeholder = 'เช่น abc-123.ngrok-free.app';
-    tokEl.placeholder = 'ngrok Authtoken (ใส่เฉพาะครั้งแรก)';
+    document.getElementById('domLbl').textContent = 'ngrok Static Domain';
+    document.getElementById('domVal').placeholder = 'เช่น abc-123.ngrok-free.app';
+    document.getElementById('tokLbl').textContent = 'ngrok Authtoken (ใส่เฉพาะครั้งแรก)';
+    document.getElementById('tokVal').placeholder = 'วาง ngrok Authtoken';
   }
 }
 
@@ -294,16 +1175,39 @@ async function saveDomain(andRestart) {
   const dom = document.getElementById('domVal').value.trim();
   const tok = document.getElementById('tokVal').value.trim();
   const r = await fetch('/api/domain', {
-    method:'POST', headers:{'Content-Type':'application/json'},
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ mode: m, domain: dom, authtoken: tok })
   });
   const d = await r.json();
-  document.getElementById('domStatus').textContent = d.message || (d.ok ? 'บันทึกแล้ว' : 'ผิดพลาด');
+  showToast(d.message || (d.ok ? 'บันทึกเรียบร้อย' : 'ผิดพลาด'));
   if (d.ok && andRestart) {
     await svcAction('restart');
   } else {
     refreshAll();
   }
+}
+
+async function saveWorkspaceSettings() {
+  const workspace = document.getElementById('wsPathIn').value.trim();
+  const access_scope = document.getElementById('scopeIn').value;
+  const r = await fetch('/api/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ workspace, access_scope })
+  });
+  const d = await r.json();
+  showToast(d.message || (d.ok ? 'บันทึกการตั้งค่าแล้ว' : 'เกิดข้อผิดพลาด'));
+  refreshStatus();
+}
+
+async function rotateSecret() {
+  if (!confirm('การสร้างรหัสลับใหม่จะเปลี่ยนลิงก์ MCP เดิมทั้งหมด (แอปในเครื่องจะถูกอัปเดตให้อัตโนมัติ แต่ลิงก์ที่วางบนเว็บ AI เช่น Gemini/ChatGPT จะต้องนำไปวางใหม่) ยืนยันหรือไม่?')) return;
+  showToast('กำลังสร้างรหัสลับใหม่และรีสตาร์ตระบบ...');
+  const r = await fetch('/api/rotate_secret', { method: 'POST' });
+  const d = await r.json();
+  showToast(d.message || 'สร้างรหัสลับใหม่แล้ว');
+  setTimeout(refreshAll, 4000);
 }
 
 function quickCmd(c) { document.getElementById('termIn').value = c; runTerm(); }
@@ -320,21 +1224,28 @@ async function runTerm() {
   out.scrollTop = out.scrollHeight;
   try {
     const r = await fetch('/api/term', {
-      method:'POST', headers:{'Content-Type':'application/json'},
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ command: cmd, working_dir: cwd })
     });
     const d = await r.json();
     out.textContent += (d.output || '') + '\n';
-  } catch (e) { out.textContent += '[Error: ' + e.message + ']\n'; }
+  } catch (e) {
+    out.textContent += '[Error: ' + e.message + ']\n';
+  }
   out.scrollTop = out.scrollHeight;
 }
 
-async function loadLog(name) {
+async function loadLog(name, btnEl) {
   activeLog = name;
+  if (btnEl) {
+    btnEl.parentElement.querySelectorAll('.seg-tab').forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+  }
   const r = await fetch('/api/status?log=' + encodeURIComponent(name));
   const d = await r.json();
   const box = document.getElementById('logBox');
-  box.textContent = d.log_text || '(ยังไม่มีข้อมูล log)';
+  box.textContent = d.log_text || '(ยังไม่มีข้อมูลบันทึก)';
   box.scrollTop = box.scrollHeight;
 }
 
