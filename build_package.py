@@ -19,6 +19,7 @@ INCLUDE_FILES = [
     "setup_named_tunnel.ps1",
     "setup_permanent_domain.bat",
     "server.py",
+    "computer_use.py",
     "connectors.py",
     "dashboard.html",
     "requirements.txt",

@@ -601,6 +601,110 @@ def get_system_info() -> dict:
         "disk_free_gb": round(usage.free / (1024 ** 3), 2),
     }
 
+# ===========================================================================
+# Computer Use Tools (Mouse, Keyboard/Thai Unicode, Screenshot & Overlay)
+# ===========================================================================
+
+@mcp.tool()
+def computer_status() -> dict:
+    """ดูสถานะระบบ Computer Use ขนาดหน้าจอ ตำแหน่งเมาส์ และสถานะแถบแจ้งเตือนบนหน้าจอ"""
+    import computer_use
+    return computer_use.get_status()
+
+@mcp.tool()
+def computer_screenshot(save_path: str = "", max_width: int = 1280) -> dict:
+    """จับภาพหน้าจอปัจจุบัน (PNG) พร้อมแสดงแถบสถานะว่า AI กำลังใช้งานโน้ตบุ๊กอยู่
+    save_path: พาธไฟล์ที่จะบันทึกภาพ PNG (หากเว้นว่างจะส่งกลับเป็น base64)
+    max_width: ย่อความกว้างสูงสุดของภาพ (ค่าเริ่มต้น 1280)
+    """
+    import computer_use
+    try:
+        out_path = str(resolve_path(save_path)) if save_path and save_path.strip() else None
+        return computer_use.take_screenshot(save_path=out_path, max_width=max_width)
+    except Exception as exc:
+        raise ToolError(f"ไม่สามารถจับภาพหน้าจอได้: {exc}")
+
+@mcp.tool()
+def computer_move_mouse(x: int, y: int, duration: float = 0.22) -> dict:
+    """เลื่อนเคอร์เซอร์เมาส์ไปยังพิกัด (x, y) อย่างนุ่มนวล พร้อมแสดงสถานะบนหน้าจอ"""
+    import computer_use
+    try:
+        return computer_use.move_mouse(x, y, duration=duration)
+    except Exception as exc:
+        raise ToolError(f"ไม่สามารถเลื่อนเมาส์ได้: {exc}")
+
+@mcp.tool()
+def computer_click(x: int = -1, y: int = -1, button: str = "left", clicks: int = 1) -> dict:
+    """คลิกเมาส์ที่พิกัด (x, y) หรือตำแหน่งปัจจุบัน รองรับ left/right/middle และดับเบิลคลิก (clicks=2)"""
+    import computer_use
+    try:
+        cx = None if x < 0 else x
+        cy = None if y < 0 else y
+        return computer_use.click_mouse(x=cx, y=cy, button=button, clicks=clicks)
+    except Exception as exc:
+        raise ToolError(f"ไม่สามารถคลิกเมาส์ได้: {exc}")
+
+@mcp.tool()
+def computer_drag(x1: int, y1: int, x2: int, y2: int, button: str = "left", duration: float = 0.35) -> dict:
+    """กดลากเมาส์จาก (x1, y1) ไปยัง (x2, y2)"""
+    import computer_use
+    try:
+        return computer_use.drag_mouse(x1, y1, x2, y2, button=button, duration=duration)
+    except Exception as exc:
+        raise ToolError(f"ไม่สามารถลากเมาส์ได้: {exc}")
+
+@mcp.tool()
+def computer_scroll(amount: int = -3, x: int = -1, y: int = -1) -> dict:
+    """เลื่อนล้อเมาส์ขึ้น (ค่าบวก) หรือลง (ค่าลบ)"""
+    import computer_use
+    try:
+        cx = None if x < 0 else x
+        cy = None if y < 0 else y
+        return computer_use.scroll_mouse(amount=amount, x=cx, y=cy)
+    except Exception as exc:
+        raise ToolError(f"ไม่สามารถเลื่อนหน้าจอได้: {exc}")
+
+@mcp.tool()
+def computer_type(text: str, interval: float = 0.008) -> dict:
+    """พิมพ์ข้อความผ่านคีย์บอร์ด (รองรับภาษาไทย อังกฤษ ตัวเลข และสัญลักษณ์ทั้งหมดแบบ Unicode)"""
+    import computer_use
+    try:
+        return computer_use.type_text(text, interval=interval)
+    except Exception as exc:
+        raise ToolError(f"ไม่สามารถพิมพ์ข้อความได้: {exc}")
+
+@mcp.tool()
+def computer_press_key(key: str) -> dict:
+    """กดปุ่มคีย์บอร์ด 1 ปุ่ม เช่น enter, tab, esc, backspace, space, up, down, win, f5"""
+    import computer_use
+    try:
+        return computer_use.press_key(key)
+    except Exception as exc:
+        raise ToolError(f"ไม่สามารถกดปุ่มได้: {exc}")
+
+@mcp.tool()
+def computer_hotkey(keys: str) -> dict:
+    """กดคีย์ลัดพร้อมกัน เช่น 'ctrl+c', 'ctrl+v', 'alt+tab', 'win+r', 'ctrl+shift+esc'"""
+    import computer_use
+    try:
+        return computer_use.hotkey(keys)
+    except Exception as exc:
+        raise ToolError(f"ไม่สามารถกดคีย์ลัดได้: {exc}")
+
+@mcp.tool()
+def computer_overlay(visible: bool = True, message: str = "AI กำลังใช้งานโน้ตบุ๊กอยู่") -> dict:
+    """แสดงหรือซ่อนแถบสถานะบนหน้าจอ (On-Screen Status Overlay)"""
+    import computer_use
+    if visible:
+        return computer_use.show_overlay(message, hold=False)
+    return computer_use.hide_overlay()
+
+@mcp.tool()
+def computer_stop() -> dict:
+    """หยุดการควบคุมเมาส์และคีย์บอร์ดทันทีและซ่อนแถบสถานะ"""
+    import computer_use
+    return computer_use.stop_control()
+
 # ---------------------------------------------------------------------------
 # Auth & Multi-Protocol Gateway (Secret URL + Bearer + OAuth 2.1 + OpenAPI)
 # ---------------------------------------------------------------------------
@@ -632,6 +736,17 @@ REST_TOOL_MAP = {
     "search": (search, "ค้นหาไฟล์และเนื้อหาสำหรับ AI Connectors"),
     "fetch": (fetch, "ดึงเนื้อหาไฟล์เต็มรูปแบบสำหรับ AI Connectors"),
     "get_system_info": (get_system_info, "ดูข้อมูลระบบและพื้นที่ดิสก์ของ PC"),
+    "computer_status": (computer_status, "ดูสถานะ Computer Use ขนาดหน้าจอ และตำแหน่งเมาส์"),
+    "computer_screenshot": (computer_screenshot, "จับภาพหน้าจอปัจจุบัน (PNG)"),
+    "computer_move_mouse": (computer_move_mouse, "เลื่อนเคอร์เซอร์เมาส์ไปยังพิกัด (x, y)"),
+    "computer_click": (computer_click, "คลิกเมาส์ที่พิกัด (x, y)"),
+    "computer_drag": (computer_drag, "ลากเมาส์จาก (x1, y1) ไปยัง (x2, y2)"),
+    "computer_scroll": (computer_scroll, "เลื่อนล้อเมาส์ขึ้นหรือลง"),
+    "computer_type": (computer_type, "พิมพ์ข้อความผ่านคีย์บอร์ด (รองรับภาษาไทย/Unicode)"),
+    "computer_press_key": (computer_press_key, "กดปุ่มคีย์บอร์ด 1 ปุ่ม"),
+    "computer_hotkey": (computer_hotkey, "กดคีย์ลัด เช่น ctrl+c, alt+tab"),
+    "computer_overlay": (computer_overlay, "แสดงหรือซ่อนแถบสถานะ Computer Use บนหน้าจอ"),
+    "computer_stop": (computer_stop, "หยุดการควบคุม Computer Use ทันที"),
 }
 
 def _build_openapi_spec(server_url: str, tool_base_path: str) -> dict:
@@ -953,6 +1068,32 @@ def make_app():
                 return await JSONResponse(_local_status(log_key))(scope, receive, send)
             if path == "/api/activity" and method == "GET":
                 return await JSONResponse({"items": list(reversed(ACTIVITY_LOG))})(scope, receive, send)
+            if path == "/api/computer_use" and method == "GET":
+                import computer_use
+                return await JSONResponse(computer_use.get_status())(scope, receive, send)
+            if path == "/api/computer_use" and method == "POST":
+                try:
+                    import computer_use
+                    data = await _read_json(receive)
+                    act = str(data.get("action", "")).strip().lower()
+                    if act == "enable":
+                        st = computer_use.set_enabled(True)
+                        _record_activity("Owner", "computer_use:enable", "Enabled")
+                        return await JSONResponse({"ok": True, "status": st, "message": "เปิดใช้งาน Computer Use แล้ว"})(scope, receive, send)
+                    if act == "disable" or act == "stop":
+                        st = computer_use.set_enabled(False) if act == "disable" else computer_use.stop_control()
+                        _record_activity("Owner", f"computer_use:{act}", "Stopped by user")
+                        return await JSONResponse({"ok": True, "status": st, "message": "หยุดการควบคุม Computer Use แล้ว"})(scope, receive, send)
+                    if act == "show_overlay":
+                        msg = str(data.get("message") or "ทดสอบแถบสถานะ: AI กำลังใช้งานโน้ตบุ๊กอยู่")
+                        st = computer_use.show_overlay(msg, hold=False)
+                        return await JSONResponse({"ok": True, "status": st, "message": "แสดงแถบสถานะบนหน้าจอแล้ว (ซ่อนอัตโนมัติใน 6 วินาที)"})(scope, receive, send)
+                    if act == "hide_overlay":
+                        st = computer_use.hide_overlay()
+                        return await JSONResponse({"ok": True, "status": st, "message": "ซ่อนแถบสถานะแล้ว"})(scope, receive, send)
+                    return await JSONResponse({"ok": False, "message": "ไม่รู้จักคำสั่ง"}, status_code=400)(scope, receive, send)
+                except Exception as exc:
+                    return await JSONResponse({"ok": False, "message": str(exc)}, status_code=400)(scope, receive, send)
             if path == "/api/test" and method == "POST":
                 res = await anyio.to_thread.run_sync(_run_live_connectivity_test)
                 return await JSONResponse(res)(scope, receive, send)

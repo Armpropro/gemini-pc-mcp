@@ -667,6 +667,29 @@
       <div class="panel">
         <div class="panel-head">
           <div>
+            <h2 class="panel-title">Computer Use (ควบคุมเมาส์และคีย์บอร์ด)</h2>
+            <p class="panel-desc">สั่งให้ AI เลื่อนเมาส์ คลิก พิมพ์ภาษาไทย/อังกฤษ กดคีย์ลัด และดูหน้าจอพร้อมแถบแจ้งเตือนบนสุดของจอ</p>
+          </div>
+          <span class="pill ok" id="cuPill">พร้อมใช้งาน</span>
+        </div>
+        <div class="list-table">
+          <div class="list-row">
+            <div class="list-main">
+              <div class="list-name">สถานะหน้าจอและการควบคุม</div>
+              <div class="list-meta" id="cuMeta">กำลังตรวจสอบความละเอียดหน้าจอและตำแหน่งเมาส์...</div>
+            </div>
+            <div class="list-actions">
+              <button class="btn btn-sm" onclick="cuAction('show_overlay', this)">ทดสอบแถบบนจอ</button>
+              <button class="btn btn-sm btn-primary" id="cuEnableBtn" style="display:none;" onclick="cuAction('enable', this)">เปิดใช้งาน</button>
+              <button class="btn btn-sm btn-danger" id="cuStopBtn" onclick="cuAction('disable', this)">หยุดฉุกเฉิน</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
             <h2 class="panel-title">เริ่มต้นใช้งานใน 3 ขั้นตอน</h2>
             <p class="panel-desc">Gemini PC Workspace Pro พร้อมทำงานเบื้องหลังอัตโนมัติทุกครั้งที่เปิด Windows</p>
           </div>
@@ -1061,10 +1084,49 @@ async function refreshActivity(btn) {
   }
 }
 
+async function refreshComputerUse() {
+  try {
+    const r = await fetch('/api/computer_use');
+    if (!r.ok) return;
+    const d = await r.json();
+    const pill = document.getElementById('cuPill');
+    const meta = document.getElementById('cuMeta');
+    const stopBtn = document.getElementById('cuStopBtn');
+    const enBtn = document.getElementById('cuEnableBtn');
+    if (!pill || !meta) return;
+    const enabled = Boolean(d.enabled && !d.stopped);
+    pill.className = enabled ? 'pill ok' : 'pill warn';
+    pill.textContent = enabled ? (d.active ? 'กำลังควบคุมจอ' : 'พร้อมใช้งาน') : 'หยุดชั่วคราว';
+    const res = (d.screen_width && d.screen_height) ? `หน้าจอ ${d.screen_width}x${d.screen_height}` : 'Windows Desktop';
+    const cur = (typeof d.cursor_x === 'number') ? ` | เมาส์ (${d.cursor_x}, ${d.cursor_y})` : '';
+    meta.textContent = `${res}${cur} — ${d.action || 'พร้อมรับคำสั่ง'}`;
+    if (stopBtn) stopBtn.style.display = enabled ? '' : 'none';
+    if (enBtn) enBtn.style.display = enabled ? 'none' : '';
+  } catch (e) {}
+}
+
+async function cuAction(action, btn) {
+  setBtnBusy(btn, true, 'กำลังทำงาน...');
+  try {
+    const r = await fetch('/api/computer_use', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action })
+    });
+    const d = await r.json();
+    showToast(d.message || 'ดำเนินการเรียบร้อย');
+    await refreshComputerUse();
+  } catch (e) {
+    showToast('ผิดพลาด: ' + e.message);
+  } finally {
+    setBtnBusy(btn, false);
+  }
+}
+
 async function refreshAll(btn) {
   setBtnBusy(btn, true, 'กำลังรีเฟรช...');
   try {
-    await Promise.all([refreshStatus(), refreshClients(), refreshActivity()]);
+    await Promise.all([refreshStatus(), refreshClients(), refreshActivity(), refreshComputerUse()]);
   } finally {
     setBtnBusy(btn, false);
   }
