@@ -1,4 +1,4 @@
-# Gemini PC Workspace Pro v3.1 (Universal AI MCP Server)
+# Gemini PC & Android Workspace Pro v3.2 (Universal AI MCP Server)
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -19,6 +19,28 @@
 | **Desktop & Automation** | **Claude Desktop**, **Cherry Studio**, **AnythingLLM**, **LibreChat**, **Dify**, **n8n** | `--stdio`, `SSE`, `Streamable HTTP`, หรือ `OpenAPI` |
 
 ---
+
+## จุดเด่นใหม่ใน v3.2
+
+- **รองรับ Android / Termux เต็มรูปแบบ:** ติดตั้งได้ด้วยคำสั่งเดียวผ่าน `install_android.sh` จัดการไฟล์ทั้ง `/sdcard` (`~/storage/shared`), รันคำสั่งเชลล์ และเชื่อมต่อกับ AI Agent บน Android เช่น **OpenHands**, **OpenCode**, **Gemini**, **ChatGPT**, **Claude**
+- **Computer Use (Windows):** ควบคุมเมาส์ (`computer_move_mouse`, `computer_click`, `computer_drag`, `computer_scroll`), พิมพ์ภาษาไทย/อังกฤษแบบ Unicode (`computer_type`, `computer_press_key`, `computer_hotkey`), จับภาพหน้าจอ PNG (`computer_screenshot`) พร้อมแถบสถานะบนหน้าจอ **AI กำลังใช้งานโน้ตบุ๊กอยู่** และปุ่ม **หยุดทันที**
+- **Web Control Center v3.2:** ดีไซน์สะอาดไม่มีอิโมจิ พร้อมแอนิเมชันลื่นไหล หน้าประวัติงานเรียลไทม์ ปุ่มทดสอบเชื่อมต่อจริง การตั้งค่า Workspace / ขอบเขตสิทธิ์ และสร้างรหัสลับใหม่
+
+## ติดตั้งบน Android (Termux / OpenHands) ในคำสั่งเดียว
+
+เปิดแอป **Termux** แล้วรัน:
+
+```bash
+git clone https://github.com/Armpropro/gemini-pc-mcp.git && cd gemini-pc-mcp && bash install_android.sh
+```
+
+สคริปต์จะขอสิทธิ์เข้าถึงไฟล์ในเครื่อง (`termux-setup-storage`), ติดตั้ง `python` + แพ็กเกจที่จำเป็น + `cloudflared` (ถ้ามี), สร้างรหัสลับ `.mcp_secret` และเปิดเซิร์ฟเวอร์ให้ทันที พร้อมรองรับการรันอัตโนมัติผ่าน Termux:Boot
+
+```bash
+bash start_android.sh --background   # เริ่มทำงานเบื้องหลัง
+bash start_android.sh --restart      # รีสตาร์ต
+bash start_android.sh --stop         # หยุดทำงาน
+```
 
 ## ✨ จุดเด่น (Features)
 

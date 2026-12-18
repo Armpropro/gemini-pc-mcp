@@ -561,7 +561,7 @@
         </div>
         <div>
           <div class="brand-name">PC Workspace Pro</div>
-          <div class="brand-ver" id="verTag">เวอร์ชัน 3.1.0</div>
+          <div class="brand-ver" id="verTag">เวอร์ชัน 3.2.0</div>
         </div>
       </div>
 
@@ -984,7 +984,7 @@ async function refreshStatus() {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     curUrls = d;
-    document.getElementById('verTag').textContent = 'เวอร์ชัน ' + (d.version || '3.1.0');
+    document.getElementById('verTag').textContent = 'เวอร์ชัน ' + (d.version || '3.2.0');
     document.getElementById('mcpUrl').textContent = d.mcp_url || '';
     document.getElementById('sseUrl').textContent = d.sse_url || '';
     document.getElementById('openapiUrl').textContent = d.openapi_url || '';

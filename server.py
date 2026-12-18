@@ -586,17 +586,28 @@ def fetch(id: str) -> str:
 
 @mcp.tool()
 def get_system_info() -> dict:
-    """ดูข้อมูลระบบปฏิบัติการของเครื่อง PC (OS, Hostname, Python, Workspace, Desktop, พื้นที่ดิสก์)"""
-    usage = shutil.disk_usage(WORKSPACE_DIR)
+    """ดูข้อมูลระบบปฏิบัติการของเครื่อง PC หรือ Android/Termux (OS, Hostname, Python, Workspace, พื้นที่ดิสก์)"""
+    ws = _get_workspace_dir()
+    usage = shutil.disk_usage(ws)
+    is_termux = bool(os.getenv("TERMUX_VERSION") or Path("/data/data/com.termux/files/usr").exists())
+    shared_dir = ""
+    if is_termux:
+        for cand in (Path.home() / "storage" / "shared", Path("/sdcard")):
+            if cand.exists():
+                shared_dir = str(cand)
+                break
     return {
-        "os": platform.system(),
+        "os": "Android (Termux)" if is_termux else platform.system(),
+        "is_android": is_termux,
         "os_release": platform.release(),
         "machine": platform.machine(),
         "hostname": socket.gethostname(),
         "python_version": platform.python_version(),
         "home_dir": str(Path.home()),
         "desktop_dir": str(Path.home() / "Desktop"),
-        "workspace_dir": str(WORKSPACE_DIR),
+        "shared_storage_dir": shared_dir,
+        "workspace_dir": str(ws),
+        "access_scope": _get_access_scope(),
         "disk_total_gb": round(usage.total / (1024 ** 3), 2),
         "disk_free_gb": round(usage.free / (1024 ** 3), 2),
     }
@@ -787,9 +798,9 @@ def _build_openapi_spec(server_url: str, tool_base_path: str) -> dict:
     return {
         "openapi": "3.1.0",
         "info": {
-            "title": "PC Workspace Pro - Universal AI Control API",
-            "version": "3.1.0",
-            "description": "Universal file, search, and terminal control API for ChatGPT Custom GPT Actions, Open WebUI, Dify, and custom AI agents.",
+            "title": "PC & Android Workspace Pro - Universal AI Control API",
+            "version": "3.2.0",
+            "description": "Universal file, search, terminal, and Computer Use API for Windows & Android/Termux (Gemini, ChatGPT, Claude, OpenHands, OpenCode, Dify, and custom AI agents).",
         },
         "servers": [{"url": server_url}],
         "paths": paths,
@@ -925,7 +936,7 @@ def make_app():
             log_txt = "\n".join(lines[-80:])
         st["workspace"] = str(_get_workspace_dir())
         st["access_scope"] = _get_access_scope()
-        st["version"] = "3.1.0"
+        st["version"] = "3.2.0"
         st["log_text"] = log_txt
         return st
 
@@ -1145,7 +1156,7 @@ def make_app():
                     cid = str(data.get("id", "")).strip()
                     if cid == "all":
                         res = connectors.connect_all_detected(base_dir)
-                        msg = f"⚡ เชื่อมต่อแอปที่ตรวจพบแล้ว {len(res)} รายการ"
+                        msg = f"เชื่อมต่อแอปที่ตรวจพบแล้ว {len(res)} รายการ"
                         return await JSONResponse({"ok": True, "results": res, "message": msg})(scope, receive, send)
                     res = connectors.connect_client(cid, base_dir)
                     return await JSONResponse(res, status_code=200 if res.get("ok") else 400)(scope, receive, send)
@@ -1183,9 +1194,9 @@ def make_app():
                         if tok:
                             ng_exe = _find_ngrok_exe()
                             if not ng_exe:
-                                return await JSONResponse({"ok": False, "message": "⚠️ ไม่พบโปรแกรม ngrok.exe กรุณาติดตั้ง ngrok หรือรัน setup_permanent_domain.bat"}, status_code=400)(scope, receive, send)
+                                return await JSONResponse({"ok": False, "message": "ไม่พบโปรแกรม ngrok.exe กรุณาติดตั้ง ngrok หรือรัน setup_permanent_domain.bat"}, status_code=400)(scope, receive, send)
                             subprocess.run([ng_exe, "config", "add-authtoken", tok], capture_output=True, timeout=15, check=True)
-                        return await JSONResponse({"ok": True, "message": f"✅ บันทึกโดเมนถาวร {dom} แล้ว — กด 'รีสตาร์ตระบบ' ด้านบนขวาเพื่อเริ่มใช้งาน"})(scope, receive, send)
+                        return await JSONResponse({"ok": True, "message": f"บันทึกโดเมนถาวร {dom} แล้ว — กด 'รีสตาร์ตระบบ' ด้านบนขวาเพื่อเริ่มใช้งาน"})(scope, receive, send)
                     if mode == "cf_named" and dom and tok:
                         if "tunnel run --token" in tok:
                             tok = tok.split()[-1]
@@ -1193,11 +1204,11 @@ def make_app():
                         (base_dir / ".tunnel_hostname").write_text(dom, encoding="utf-8")
                         if (base_dir / ".ngrok_domain").exists():
                             (base_dir / ".ngrok_domain").unlink()
-                        return await JSONResponse({"ok": True, "message": f"✅ บันทึก Cloudflare Named Tunnel {dom} แล้ว — กด 'รีสตาร์ตระบบ' ด้านบนขวา"})(scope, receive, send)
+                        return await JSONResponse({"ok": True, "message": f"บันทึก Cloudflare Named Tunnel {dom} แล้ว — กด 'รีสตาร์ตระบบ' ด้านบนขวา"})(scope, receive, send)
                     for fn in (".ngrok_domain", ".tunnel_token", ".tunnel_hostname"):
                         if (base_dir / fn).exists():
                             (base_dir / fn).unlink()
-                    return await JSONResponse({"ok": True, "message": "✅ สลับเป็นโหมด Cloudflare Quick Tunnel ฟรีแล้ว"})(scope, receive, send)
+                    return await JSONResponse({"ok": True, "message": "สลับเป็นโหมด Cloudflare Quick Tunnel ฟรีแล้ว"})(scope, receive, send)
                 except Exception as exc:
                     return await JSONResponse({"ok": False, "message": str(exc)}, status_code=400)(scope, receive, send)
             if path == "/api/service" and method == "POST":
@@ -1207,16 +1218,24 @@ def make_app():
                     if act == "ping":
                         return await JSONResponse({"ok": True, "message": "Service API ready"})(scope, receive, send)
                     if act in ("restart", "stop"):
-                        ps_cmd = (
-                            "Start-Sleep -Milliseconds 800; "
-                            "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*run_service.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; "
-                            "Get-Process -Name ngrok,cloudflared -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; "
-                            "Get-Process -Name python -ErrorAction SilentlyContinue | Where-Object { try { (Get-CimInstance Win32_Process -Filter \"ProcessId=$($_.Id)\").CommandLine -like '*server.py*' } catch { $false } } | Stop-Process -Force -ErrorAction SilentlyContinue; "
-                        )
-                        if act == "restart":
-                            ps_cmd += f"Start-Sleep -Seconds 1; Start-Process powershell.exe -ArgumentList '-NoProfile','-WindowStyle','Hidden','-ExecutionPolicy','Bypass','-File','{base_dir / 'run_service.ps1'}' -WorkingDirectory '{base_dir}' -WindowStyle Hidden"
-                        subprocess.Popen(["powershell.exe", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps_cmd], creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
-                        msg = "🔄 กำลังรีสตาร์ตระบบทั้งหมด (รอ ~3 วินาที แล้วกดรีเฟรช)..." if act == "restart" else "⏹️ กำลังหยุดระบบพื้นหลังทั้งหมด..."
+                        if os.name == "nt":
+                            ps_cmd = (
+                                "Start-Sleep -Milliseconds 800; "
+                                "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*run_service.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; "
+                                "Get-Process -Name ngrok,cloudflared -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; "
+                                "Get-Process -Name python -ErrorAction SilentlyContinue | Where-Object { try { (Get-CimInstance Win32_Process -Filter \"ProcessId=$($_.Id)\").CommandLine -like '*server.py*' } catch { $false } } | Stop-Process -Force -ErrorAction SilentlyContinue; "
+                            )
+                            if act == "restart":
+                                ps_cmd += f"Start-Sleep -Seconds 1; Start-Process powershell.exe -ArgumentList '-NoProfile','-WindowStyle','Hidden','-ExecutionPolicy','Bypass','-File','{base_dir / 'run_service.ps1'}' -WorkingDirectory '{base_dir}' -WindowStyle Hidden"
+                            subprocess.Popen(["powershell.exe", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps_cmd], creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+                        else:
+                            script = base_dir / "start_android.sh"
+                            flag = "--restart" if act == "restart" else "--stop"
+                            if script.exists():
+                                subprocess.Popen(["bash", str(script), flag], start_new_session=True)
+                            else:
+                                subprocess.Popen(["sh", "-c", f"sleep 1; kill {os.getpid()}"], start_new_session=True)
+                        msg = "กำลังรีสตาร์ตระบบทั้งหมด (รอ ~3 วินาที แล้วกดรีเฟรช)..." if act == "restart" else "กำลังหยุดระบบพื้นหลังทั้งหมด..."
                         return await JSONResponse({"ok": True, "action": act, "message": msg})(scope, receive, send)
                     return await JSONResponse({"ok": False, "message": "Unknown action"}, status_code=400)(scope, receive, send)
                 except Exception as exc:
@@ -1416,7 +1435,7 @@ if __name__ == "__main__":
         mcp.run(transport="stdio")
     else:
         print("=" * 65)
-        print("Gemini PC Workspace Pro v3.1 - Universal AI MCP Server")
+        print("Gemini PC & Android Workspace Pro v3.2 - Universal AI MCP Server")
         print(f"📂 Default Workspace: {WORKSPACE_DIR}")
         if not MCP_SECRET:
             raise SystemExit("ไม่มีรหัสลับ (.mcp_secret)")
