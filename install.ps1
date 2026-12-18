@@ -127,8 +127,18 @@ if (-not $NonInteractive -and -not $OneClick -and -not (Test-Path "$workDir\.ngr
     Write-Host "[4/5] ข้ามการตั้งค่าโดเมน (มีการตั้งค่าอยู่แล้ว หรือโหมด NonInteractive)" -ForegroundColor Green
 }
 
-# 5. Register auto-start & create Desktop shortcut
-Write-Host "[5/5] ลงทะเบียน Auto-Start ตอนเปิดเครื่อง + สร้างทางลัดหน้า Desktop..." -ForegroundColor Yellow
+# 5. Connect detected local AI clients, register auto-start & create Desktop shortcut
+Write-Host "[5/6] เชื่อมต่อแอป AI ที่พบในเครื่องอัตโนมัติ (OpenCode / Freebuff / Codex / Claude / Antigravity / Cursor / Hermes)..." -ForegroundColor Yellow
+if (Test-Path "$workDir\connectors.py") {
+    try {
+        python "$workDir\connectors.py" --connect-detected | Out-Null
+        Write-Host "      [✓] เชื่อมต่อแอป AI ที่ตรวจพบเรียบร้อยแล้ว (จัดการเพิ่มได้ในหน้า Web UI)" -ForegroundColor Green
+    } catch {
+        Write-Host "      [!] ข้ามการเชื่อมแอปอัตโนมัติ (กดเชื่อมภายหลังใน Web UI ได้): $($_.Exception.Message)" -ForegroundColor DarkYellow
+    }
+}
+
+Write-Host "[6/6] ลงทะเบียน Auto-Start ตอนเปิดเครื่อง + สร้างทางลัดหน้า Desktop..." -ForegroundColor Yellow
 try {
     & "$workDir\register_autostart.ps1" | Out-Null
     Write-Host "      [✓] เปิดทำงานอัตโนมัติทุกครั้งที่เปิด Windows แล้ว" -ForegroundColor Green

@@ -1,10 +1,22 @@
-# 🤖 Gemini PC Workspace Pro (Custom MCP Server)
+# 🤖 Gemini PC Workspace Pro v3.0 (Universal AI MCP Server)
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![MCP Protocol](https://img.shields.io/badge/MCP-Model%20Context%20Protocol-green.svg)](https://modelcontextprotocol.io/)
+[![MCP Protocol](https://img.shields.io/badge/MCP-Streamable%20HTTP%20%7C%20SSE%20%7C%20stdio%20%7C%20OpenAPI-green.svg)](https://modelcontextprotocol.io/)
 
-เชื่อมต่อ **Google Gemini** บนเว็บเข้ากับคอมพิวเตอร์ของคุณโดยตรงผ่าน **Model Context Protocol (MCP)** สั่งให้ AI เข้าถึงไฟล์ ตรวจสอบ แก้ไขโค้ด ค้นหาเนื้อหา และรันคำสั่งบนเครื่องได้เหมือนมี **JARVIS ประจำตัว!**
+เชื่อมต่อ **AI ทุกค่าย** เข้ากับคอมพิวเตอร์ Windows ของคุณในคลิกเดียว รองรับทั้ง **Streamable HTTP (`/mcp`)**, **Legacy SSE (`/sse`)**, **Local `stdio`**, **OAuth 2.1 PKCE**, และ **OpenAPI 3.1 (`/openapi.json`)** พร้อมหน้า **Web Control Center** เพื่อเชื่อมแอป AI ในเครื่องและรับลิงก์ถาวรครบจบในที่เดียว!
+
+---
+
+## 🌐 AI ที่รองรับทั้งหมด (Universal AI Compatibility)
+
+| ประเภท | แพลตฟอร์ม / แอป AI ที่ใช้งานได้ทันที | โปรโตคอล / วิธีเชื่อมต่อ |
+| :--- | :--- | :--- |
+| **Web / Cloud AI** | **Google Gemini**, **ChatGPT** (Connectors / Developer Mode / Custom GPT Actions), **Claude.ai** (Custom Connectors) | `Streamable HTTP` (`/<secret>/mcp`), `OAuth 2.1 + PKCE`, `OpenAPI 3.1` (`/<secret>/openapi.json`), มีเครื่องมือ `search` & `fetch` มาตรฐานครบ |
+| **Coding Agents (1-Click)** | **OpenCode**, **Freebuff**, **OpenAI Codex** (CLI & App), **Claude Code**, **Gemini CLI**, **Hermes Agent** | เชื่อมต่ออัตโนมัติใน 1 คลิกผ่าน Web UI หรือ `connectors.py` |
+| **IDE & Extensions (1-Click)** | **Antigravity IDE**, **Cursor**, **Windsurf**, **VS Code Copilot**, **Cline**, **Roo Code** | เชื่อมต่ออัตโนมัติใน 1 คลิก (`http://127.0.0.1:8000/<secret>/mcp` หรือ `--stdio`) |
+| **DeepSeek & Z.ai (GLM)** | **DeepSeek (V3/V4/R1)** & **Z.ai (GLM-4/5)** via **Freebuff, OpenCode, Claude Code, Cherry Studio, Open WebUI, Chatbox, Cline** | รองรับ `Streamable HTTP`, `Legacy SSE` (`/<secret>/sse`), `Bearer Auth`, และ `OpenAPI 3.1` |
+| **Desktop & Automation** | **Claude Desktop**, **Cherry Studio**, **AnythingLLM**, **LibreChat**, **Dify**, **n8n** | `--stdio`, `SSE`, `Streamable HTTP`, หรือ `OpenAPI` |
 
 ---
 
@@ -24,6 +36,8 @@
 
 | Tool Name | คำอธิบาย | ตัวอย่างการสั่งในแชท |
 | :--- | :--- | :--- |
+| `search` & `fetch` | ค้นหาและดึงเนื้อหาไฟล์มาตรฐานสำหรับ ChatGPT Connectors & Deep Research | *"ค้นหาไฟล์ config ในเครื่องแล้วอ่านรายละเอียด"* |
+| `get_system_info` | ดูข้อมูล OS, Hostname, Desktop, พื้นที่ดิสก์คงเหลือ | *"เช็คสเปกและพื้นที่ว่างในดิสก์ให้หน่อย"* |
 | `list_directory` | แสดงรายชื่อไฟล์และโฟลเดอร์ในพาธที่ระบุ (พร้อมขนาดและเวลาแก้ไข) | *"ดูโฟลเดอร์หน้า Desktop ให้หน่อย"* |
 | `list_files` | ค้นหาไฟล์ตามรูปแบบ (Wildcard เช่น `*.py`, Recursive) | *"หาไฟล์ .py ทั้งหมดในโปรเจกต์ให้ที"* |
 | `read_file` | อ่านเนื้อหาไฟล์ข้อความ (ระบุช่วงบรรทัดได้) | *"อ่านไฟล์ server.py บรรทัดที่ 1 ถึง 50 ให้หน่อย"* |

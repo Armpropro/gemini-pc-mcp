@@ -2,10 +2,19 @@ import os
 import sys
 import base64
 import urllib.request
+import urllib.parse
 from pathlib import Path
 import subprocess
 import datetime
+import hashlib
 import hmac
+import html as html_lib
+import json
+import platform
+import secrets
+import shutil
+import socket
+import time
 
 # ป้องกัน UnicodeEncodeError บน Windows เมื่อรันแบบ hidden background (cp1252/cp874)
 for _stream in (sys.stdout, sys.stderr):
@@ -14,6 +23,11 @@ for _stream in (sys.stdout, sys.stderr):
             _stream.reconfigure(encoding="utf-8", errors="replace")
         except Exception:
             pass
+
+try:
+    from mcp.server.mcpserver.exceptions import ToolError
+except Exception:
+    ToolError = ValueError
 
 # รองรับทั้ง mcp เวอร์ชัน 1.x และ 2.x
 try:
@@ -83,7 +97,7 @@ def resolve_path(input_path: str = "") -> Path:
 
     # ป้องกันการเข้าถึงไฟล์กุญแจลับของเซิร์ฟเวอร์
     if target.name.lower() in FORBIDDEN_FILENAMES:
-        raise ValueError(f"ไม่อนุญาตให้เข้าถึงไฟล์กุญแจลับของระบบ: {target.name}")
+        raise ToolError(f"ไม่อนุญาตให้เข้าถึงไฟล์กุญแจลับของระบบ: {target.name}")
 
     return target
 
@@ -439,8 +453,112 @@ def run_command(command: str, working_dir: str = ".") -> str:
     except Exception as e:
         return f"[Error: {e}]"
 
+# ===========================================================================
+# UNIVERSAL AI COMPATIBILITY TOOLS (ChatGPT Connectors, Claude, DeepSeek, etc.)
+# ===========================================================================
+
+_SKIP_SEARCH_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".mypy_cache"}
+
+@mcp.tool()
+def search(query: str, directory: str = ".", max_results: int = 20) -> str:
+    """ค้นหาไฟล์และเนื้อหาบนเครื่อง PC (รูปแบบมาตรฐานสำหรับ ChatGPT Connectors & AI ทุกรุ่น)
+    query: คำค้นหาชื่อไฟล์หรือข้อความในไฟล์
+    directory: โฟลเดอร์เริ่มต้น (ค่าเริ่มต้นคือ '.' หรือ workspace)
+    max_results: จำนวนผลลัพธ์สูงสุด
+    """
+    base_dir = resolve_path(directory)
+    if not base_dir.exists() or not base_dir.is_dir():
+        raise ToolError(f"ไม่พบไดเรกทอรี: {base_dir}")
+
+    q_lower = (query or "").strip().lower()
+    results = []
+    scanned = 0
+    for root, dirs, files in os.walk(base_dir):
+        dirs[:] = [d for d in dirs if d not in _SKIP_SEARCH_DIRS]
+        for fname in files:
+            if fname.lower() in FORBIDDEN_FILENAMES:
+                continue
+            p = Path(root) / fname
+            scanned += 1
+            if scanned > 8000 or len(results) >= max_results:
+                break
+            matched_snippet = ""
+            name_match = (not q_lower) or (q_lower in fname.lower()) or (q_lower in str(p).lower())
+            if not name_match and q_lower:
+                try:
+                    if p.stat().st_size <= 1024 * 1024:
+                        txt = p.read_text(encoding="utf-8", errors="ignore")
+                        pos = txt.lower().find(q_lower)
+                        if pos != -1:
+                            start = max(0, pos - 60)
+                            matched_snippet = txt[start:pos + 180].replace("\n", " ").strip()
+                except Exception:
+                    pass
+            if name_match or matched_snippet:
+                full_p = str(p.resolve())
+                results.append({
+                    "id": full_p,
+                    "title": fname,
+                    "url": p.resolve().as_uri(),
+                    "snippet": matched_snippet or full_p,
+                })
+        if scanned > 8000 or len(results) >= max_results:
+            break
+
+    return json.dumps({"results": results}, ensure_ascii=False)
+
+@mcp.tool()
+def fetch(id: str) -> str:
+    """ดึงเนื้อหาเต็มของไฟล์หรือรายการในโฟลเดอร์จาก id (พาธ) สำหรับ ChatGPT Connectors & AI ทุกรุ่น
+    id: พาธไฟล์หรือ file:/// URI ที่ได้จากเครื่องมือ search
+    """
+    clean_id = (id or "").strip()
+    if clean_id.startswith("file:///"):
+        parsed = urllib.parse.urlparse(clean_id)
+        clean_id = urllib.request.url2pathname(parsed.path)
+    target = resolve_path(clean_id)
+    if not target.exists():
+        raise ToolError(f"ไม่พบไฟล์หรือโฟลเดอร์: {target}")
+
+    if target.is_dir():
+        entries = list_directory(str(target))
+        text = json.dumps(entries, indent=2, ensure_ascii=False)
+        meta = {"is_directory": True, "count": len(entries)}
+    else:
+        raw = target.read_text(encoding="utf-8", errors="replace")
+        truncated = len(raw) > 200000
+        text = raw[:200000] + ("\n\n...[truncated]..." if truncated else "")
+        stat = target.stat()
+        meta = {"size_bytes": stat.st_size, "truncated": truncated, "path": str(target)}
+
+    payload = {
+        "id": str(target),
+        "title": target.name or str(target),
+        "text": text,
+        "url": target.as_uri(),
+        "metadata": meta,
+    }
+    return json.dumps(payload, ensure_ascii=False)
+
+@mcp.tool()
+def get_system_info() -> dict:
+    """ดูข้อมูลระบบปฏิบัติการของเครื่อง PC (OS, Hostname, Python, Workspace, Desktop, พื้นที่ดิสก์)"""
+    usage = shutil.disk_usage(WORKSPACE_DIR)
+    return {
+        "os": platform.system(),
+        "os_release": platform.release(),
+        "machine": platform.machine(),
+        "hostname": socket.gethostname(),
+        "python_version": platform.python_version(),
+        "home_dir": str(Path.home()),
+        "desktop_dir": str(Path.home() / "Desktop"),
+        "workspace_dir": str(WORKSPACE_DIR),
+        "disk_total_gb": round(usage.total / (1024 ** 3), 2),
+        "disk_free_gb": round(usage.free / (1024 ** 3), 2),
+    }
+
 # ---------------------------------------------------------------------------
-# Auth: ทุก request ต้องมีรหัสลับ (ไฟล์ .mcp_secret ไม่ขึ้น git)
+# Auth & Multi-Protocol Gateway (Secret URL + Bearer + OAuth 2.1 + OpenAPI)
 # ---------------------------------------------------------------------------
 SECRET_FILE = Path(__file__).resolve().parent / ".mcp_secret"
 
@@ -449,52 +567,208 @@ def _load_secret() -> str:
     if env:
         return env
     if not SECRET_FILE.exists() or not SECRET_FILE.read_text(encoding="ascii").strip():
-        import secrets
         SECRET_FILE.write_text(secrets.token_urlsafe(24), encoding="ascii")
     return SECRET_FILE.read_text(encoding="ascii").strip()
 
 MCP_SECRET = _load_secret()
 
+REST_TOOL_MAP = {
+    "list_directory": (list_directory, "แสดงรายชื่อไฟล์และโฟลเดอร์ในพาธที่ระบุ"),
+    "list_files": (list_files, "ค้นหาไฟล์ตาม pattern แบบ recursive"),
+    "read_file": (read_file, "อ่านเนื้อหาไฟล์ (ระบุช่วงบรรทัดได้)"),
+    "write_file": (write_file, "สร้างหรือเขียนไฟล์ลงเครื่อง (รองรับ text และ base64)"),
+    "edit_file": (edit_file, "แก้ไขแทนที่ข้อความบางส่วนในไฟล์"),
+    "search_files": (search_files, "ค้นหาไฟล์ตามชื่อหรือเนื้อหาข้อความในไฟล์"),
+    "get_file_info": (get_file_info, "ดูรายละเอียดขนาดและวันที่ของไฟล์"),
+    "make_directory": (make_directory, "สร้างโฟลเดอร์ใหม่"),
+    "delete_file_or_folder": (delete_file_or_folder, "ลบไฟล์หรือโฟลเดอร์"),
+    "write_binary_file": (write_binary_file, "บันทึกไฟล์ไบนารี/รูปภาพจาก Base64"),
+    "download_file_from_url": (download_file_from_url, "ดาวน์โหลดไฟล์จาก URL มาเก็บในเครื่อง"),
+    "run_command": (run_command, "รันคำสั่งเชลล์/เทอร์มินัลบนเครื่อง PC"),
+    "search": (search, "ค้นหาไฟล์และเนื้อหาสำหรับ AI Connectors"),
+    "fetch": (fetch, "ดึงเนื้อหาไฟล์เต็มรูปแบบสำหรับ AI Connectors"),
+    "get_system_info": (get_system_info, "ดูข้อมูลระบบและพื้นที่ดิสก์ของ PC"),
+}
+
+def _build_openapi_spec(server_url: str, tool_base_path: str) -> dict:
+    import inspect
+    paths = {}
+    type_map = {str: "string", int: "integer", float: "number", bool: "boolean"}
+    for name, (fn, desc) in REST_TOOL_MAP.items():
+        sig = inspect.signature(fn)
+        props = {}
+        required = []
+        for pname, param in sig.parameters.items():
+            ptype = type_map.get(param.annotation, "string")
+            prop: dict = {"type": ptype}
+            if param.default is inspect.Parameter.empty:
+                required.append(pname)
+            elif param.default is not None:
+                prop["default"] = param.default
+            props[pname] = prop
+        schema: dict = {"type": "object", "properties": props}
+        if required:
+            schema["required"] = required
+        paths[f"{tool_base_path}/{name}"] = {
+            "post": {
+                "operationId": name,
+                "summary": desc,
+                "requestBody": {
+                    "required": False,
+                    "content": {"application/json": {"schema": schema}},
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {"application/json": {"schema": {"type": "object"}}},
+                    }
+                },
+            }
+        }
+    return {
+        "openapi": "3.1.0",
+        "info": {
+            "title": "PC Workspace Pro - Universal AI Control API",
+            "version": "3.0.0",
+            "description": "Universal file, search, and terminal control API for ChatGPT Custom GPT Actions, Open WebUI, Dify, and custom AI agents.",
+        },
+        "servers": [{"url": server_url}],
+        "paths": paths,
+        "components": {
+            "securitySchemes": {
+                "bearerAuth": {"type": "http", "scheme": "bearer"}
+            }
+        },
+    }
+
+def _sign_oauth_token(ttl_seconds: int = 2592000) -> str:
+    exp = int(time.time()) + ttl_seconds
+    nonce = secrets.token_hex(12)
+    payload = f"v1.{exp}.{nonce}"
+    sig = hmac.new(MCP_SECRET.encode("ascii"), payload.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{payload}.{sig}"
+
+def _verify_oauth_token(token: str) -> bool:
+    parts = (token or "").split(".")
+    if len(parts) != 4 or parts[0] != "v1":
+        return False
+    try:
+        exp = int(parts[1])
+    except ValueError:
+        return False
+    if exp < int(time.time()):
+        return False
+    payload = f"{parts[0]}.{parts[1]}.{parts[2]}"
+    expected = hmac.new(MCP_SECRET.encode("ascii"), payload.encode("ascii"), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(parts[3], expected)
+
 def make_app():
-    import json
-    from starlette.responses import PlainTextResponse, HTMLResponse, JSONResponse
-    kwargs = {"streamable_http_path": "/mcp", "stateless_http": True}
+    import anyio
+    from starlette.responses import PlainTextResponse, HTMLResponse, JSONResponse, RedirectResponse
     try:
         from mcp.server.transport_security import TransportSecuritySettings
-        kwargs["transport_security"] = TransportSecuritySettings(enable_dns_rebinding_protection=False)
+        ts_cfg = TransportSecuritySettings(enable_dns_rebinding_protection=False)
     except Exception:
-        pass
-    inner = mcp.streamable_http_app(**kwargs)
+        ts_cfg = None
+
+    http_kwargs: dict = {"streamable_http_path": "/mcp", "stateless_http": True}
+    sse_prefix_kwargs: dict = {"sse_path": f"/{MCP_SECRET}/sse", "message_path": f"/{MCP_SECRET}/messages/"}
+    sse_bearer_kwargs: dict = {"sse_path": "/sse", "message_path": "/messages/"}
+    if ts_cfg is not None:
+        http_kwargs["transport_security"] = ts_cfg
+        sse_prefix_kwargs["transport_security"] = ts_cfg
+        sse_bearer_kwargs["transport_security"] = ts_cfg
+
+    inner_http = mcp.streamable_http_app(**http_kwargs)
+    sse_prefixed = mcp.sse_app(**sse_prefix_kwargs)
+    sse_bearer = mcp.sse_app(**sse_bearer_kwargs)
+
     prefix = f"/{MCP_SECRET}"
     not_found = PlainTextResponse("Not Found", status_code=404)
     health_ok = PlainTextResponse("ok", status_code=200)
     base_dir = Path(__file__).resolve().parent
 
-    async def _read_json(receive):
+    oauth_codes: dict[str, dict] = {}
+    auth_failures: list[float] = []
+
+    def _public_origin(headers_dict: dict) -> str:
+        proto = headers_dict.get(b"x-forwarded-proto", b"").decode("utf-8", errors="ignore").split(",")[0].strip() or "http"
+        host = (
+            headers_dict.get(b"x-forwarded-host", b"") or headers_dict.get(b"host", b"")
+        ).decode("utf-8", errors="ignore").split(",")[0].strip() or "127.0.0.1:8000"
+        if "ngrok" in host or "trycloudflare" in host:
+            proto = "https"
+        return f"{proto}://{host}"
+
+    def _token_ok(tok: str) -> bool:
+        t = (tok or "").strip()
+        if not t or not MCP_SECRET:
+            return False
+        return hmac.compare_digest(t, MCP_SECRET) or _verify_oauth_token(t)
+
+    def _request_has_valid_auth(headers_dict: dict, query_string: str) -> bool:
+        auth = headers_dict.get(b"authorization", b"").decode("utf-8", errors="ignore")
+        if auth.lower().startswith("bearer ") and _token_ok(auth[7:].strip()):
+            return True
+        x_api_key = headers_dict.get(b"x-api-key", b"").decode("utf-8", errors="ignore").strip()
+        if x_api_key and _token_ok(x_api_key):
+            return True
+        if query_string:
+            qs = urllib.parse.parse_qs(query_string)
+            for key in ("token", "api_key", "secret"):
+                for val in qs.get(key, []):
+                    if _token_ok(val):
+                        return True
+        return False
+
+    def _cors_headers(origin_hdr: str) -> list[tuple[bytes, bytes]]:
+        allow_origin = origin_hdr.encode("utf-8") if origin_hdr else b"*"
+        return [
+            (b"access-control-allow-origin", allow_origin),
+            (b"access-control-allow-methods", b"GET, POST, DELETE, OPTIONS"),
+            (b"access-control-allow-headers", b"Content-Type, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Accept, Last-Event-ID, X-API-Key, X-Requested-With, ngrok-skip-browser-warning"),
+            (b"access-control-expose-headers", b"Mcp-Session-Id"),
+        ]
+
+    async def _send_with_cors(send, origin_hdr: str):
+        cors_pairs = _cors_headers(origin_hdr)
+        async def wrapped(message):
+            if message["type"] == "http.response.start":
+                hdrs = list(message.get("headers") or [])
+                existing = {k.lower() for k, _ in hdrs}
+                for k, v in cors_pairs:
+                    if k.lower() not in existing:
+                        hdrs.append((k, v))
+                message = {**message, "headers": hdrs}
+            await send(message)
+        return wrapped
+
+    async def _read_body(receive) -> bytes:
         body = b""
         while True:
             msg = await receive()
             body += msg.get("body", b"")
             if not msg.get("more_body"):
                 break
-        return json.loads(body.decode("utf-8") or "{}")
+        return body
+
+    async def _read_json(receive):
+        return json.loads((await _read_body(receive)).decode("utf-8") or "{}")
 
     def _local_status(log_key: str = "service") -> dict:
-        url_file = base_dir / "current_tunnel_url.txt"
-        ngrok_file = base_dir / ".ngrok_domain"
-        cf_file = base_dir / ".tunnel_token"
-        mode = "ngrok" if ngrok_file.exists() else ("cf_named" if cf_file.exists() else "cf_quick")
-        mcp_url = url_file.read_text(encoding="utf-8", errors="ignore").strip() if url_file.exists() else f"http://127.0.0.1:8000/{MCP_SECRET}/mcp"
+        import connectors
+        st = connectors.get_runtime_state(base_dir)
         log_map = {"service": "service.log", "tunnel": "tunnel.log", "stdout": "server_stdout.log"}
         lf = base_dir / log_map.get(log_key, "service.log")
         log_txt = ""
         if lf.exists():
             lines = lf.read_text(encoding="utf-8", errors="replace").splitlines()
             log_txt = "\n".join(lines[-80:])
-        return {"mcp_url": mcp_url, "secret": MCP_SECRET, "tunnel_mode": mode, "workspace": str(WORKSPACE_DIR), "log_text": log_txt}
+        st["workspace"] = str(WORKSPACE_DIR)
+        st["log_text"] = log_txt
+        return st
 
     def _find_ngrok_exe() -> str | None:
-        import shutil
         candidates = [
             base_dir / "ngrok.exe",
             Path.home() / ".local" / "bin" / "ngrok.exe",
@@ -516,9 +790,13 @@ def make_app():
 
     async def app(scope, receive, send):
         if scope["type"] != "http":
-            return await inner(scope, receive, send)
+            return await inner_http(scope, receive, send)
+
         path = scope.get("path", "")
+        method = (scope.get("method") or "GET").upper()
         headers_dict = dict(scope.get("headers") or [])
+        query_string = scope.get("query_string", b"").decode("utf-8", errors="ignore")
+        origin_hdr = headers_dict.get(b"origin", b"").decode("utf-8", errors="ignore")
         client = scope.get("client")
         is_local = bool(
             client
@@ -526,28 +804,63 @@ def make_app():
             and b"x-forwarded-for" not in headers_dict
             and b"x-forwarded-host" not in headers_dict
         )
+
+        # Handle CORS preflight globally for public AI connectors
+        if method == "OPTIONS":
+            resp_hdrs = _cors_headers(origin_hdr) + [(b"access-control-max-age", b"86400")]
+            await send({"type": "http.response.start", "status": 204, "headers": resp_hdrs})
+            await send({"type": "http.response.body", "body": b""})
+            return
+
+        # -------------------------------------------------------------------
+        # 1. Localhost-only Web Dashboard, Terminal, Clients Auto-Connector
+        # -------------------------------------------------------------------
         if is_local:
             if path == "/healthz":
                 return await health_ok(scope, receive, send)
             if path in ("/", "/ui"):
                 dash = base_dir / "dashboard.html"
-                html = dash.read_text(encoding="utf-8") if dash.exists() else "<h1>dashboard.html missing</h1>"
-                return await HTMLResponse(html)(scope, receive, send)
+                html_txt = dash.read_text(encoding="utf-8") if dash.exists() else "<h1>dashboard.html missing</h1>"
+                return await HTMLResponse(html_txt)(scope, receive, send)
             if path == "/api/status":
-                qs = scope.get("query_string", b"").decode("utf-8", errors="ignore")
                 log_key = "service"
-                for kv in qs.split("&"):
+                for kv in query_string.split("&"):
                     if kv.startswith("log="):
                         log_key = kv.split("=", 1)[1]
                 return await JSONResponse(_local_status(log_key))(scope, receive, send)
-            if path == "/api/term" and scope.get("method") == "POST":
+            if path == "/api/clients" and method == "GET":
+                import connectors
+                return await JSONResponse(connectors.list_clients_status(base_dir))(scope, receive, send)
+            if path == "/api/clients/connect" and method == "POST":
+                try:
+                    import connectors
+                    data = await _read_json(receive)
+                    cid = str(data.get("id", "")).strip()
+                    if cid == "all":
+                        res = connectors.connect_all_detected(base_dir)
+                        msg = f"⚡ เชื่อมต่อแอปที่ตรวจพบแล้ว {len(res)} รายการ"
+                        return await JSONResponse({"ok": True, "results": res, "message": msg})(scope, receive, send)
+                    res = connectors.connect_client(cid, base_dir)
+                    return await JSONResponse(res, status_code=200 if res.get("ok") else 400)(scope, receive, send)
+                except Exception as exc:
+                    return await JSONResponse({"ok": False, "message": str(exc)}, status_code=400)(scope, receive, send)
+            if path == "/api/clients/disconnect" and method == "POST":
+                try:
+                    import connectors
+                    data = await _read_json(receive)
+                    cid = str(data.get("id", "")).strip()
+                    res = connectors.disconnect_client(cid, base_dir)
+                    return await JSONResponse(res, status_code=200 if res.get("ok") else 400)(scope, receive, send)
+                except Exception as exc:
+                    return await JSONResponse({"ok": False, "message": str(exc)}, status_code=400)(scope, receive, send)
+            if path == "/api/term" and method == "POST":
                 try:
                     data = await _read_json(receive)
                     out = run_command(str(data.get("command", "")), str(data.get("working_dir", ".")))
                     return await JSONResponse({"ok": True, "output": out})(scope, receive, send)
                 except Exception as exc:
                     return await JSONResponse({"ok": False, "output": f"[Error: {exc}]"}, status_code=400)(scope, receive, send)
-            if path == "/api/domain" and scope.get("method") == "POST":
+            if path == "/api/domain" and method == "POST":
                 try:
                     data = await _read_json(receive)
                     mode = str(data.get("mode", "cf_quick"))
@@ -580,7 +893,7 @@ def make_app():
                     return await JSONResponse({"ok": True, "message": "✅ สลับเป็นโหมด Cloudflare Quick Tunnel ฟรีแล้ว"})(scope, receive, send)
                 except Exception as exc:
                     return await JSONResponse({"ok": False, "message": str(exc)}, status_code=400)(scope, receive, send)
-            if path == "/api/service" and scope.get("method") == "POST":
+            if path == "/api/service" and method == "POST":
                 try:
                     data = await _read_json(receive)
                     act = str(data.get("action", "")).strip().lower()
@@ -602,25 +915,200 @@ def make_app():
                 except Exception as exc:
                     return await JSONResponse({"ok": False, "message": str(exc)}, status_code=400)(scope, receive, send)
 
-        ok = False
+        cors_send = await _send_with_cors(send, origin_hdr)
+        pub_origin = _public_origin(headers_dict)
+
+        # -------------------------------------------------------------------
+        # 2. OAuth 2.1 + PKCE Discovery & Consent (for Claude.ai / ChatGPT OAuth)
+        # -------------------------------------------------------------------
+        if path == "/.well-known/oauth-protected-resource" or path.startswith("/.well-known/oauth-protected-resource/"):
+            res_sub = path[len("/.well-known/oauth-protected-resource"):] or "/mcp"
+            return await JSONResponse({
+                "resource": f"{pub_origin}{res_sub}",
+                "authorization_servers": [pub_origin],
+                "bearer_methods_supported": ["header"],
+            })(scope, receive, cors_send)
+
+        if path == "/.well-known/oauth-authorization-server":
+            return await JSONResponse({
+                "issuer": pub_origin,
+                "authorization_endpoint": f"{pub_origin}/oauth/authorize",
+                "token_endpoint": f"{pub_origin}/oauth/token",
+                "registration_endpoint": f"{pub_origin}/oauth/register",
+                "response_types_supported": ["code"],
+                "grant_types_supported": ["authorization_code"],
+                "code_challenge_methods_supported": ["S256"],
+                "token_endpoint_auth_methods_supported": ["none", "client_secret_post"],
+            })(scope, receive, cors_send)
+
+        if path == "/oauth/register" and method == "POST":
+            try:
+                reg = await _read_json(receive)
+            except Exception:
+                reg = {}
+            cid = reg.get("client_id") or f"mcp_client_{secrets.token_hex(8)}"
+            return await JSONResponse({
+                "client_id": cid,
+                "client_name": reg.get("client_name", "AI Connector"),
+                "redirect_uris": reg.get("redirect_uris", []),
+                "grant_types": ["authorization_code"],
+                "response_types": ["code"],
+                "token_endpoint_auth_method": "none",
+            }, status_code=201)(scope, receive, cors_send)
+
+        if path == "/oauth/authorize":
+            qs = urllib.parse.parse_qs(query_string)
+            if method == "GET":
+                client_id = html_lib.escape(qs.get("client_id", ["AI Client"])[0])
+                redirect_uri = html_lib.escape(qs.get("redirect_uri", [""])[0])
+                state_val = html_lib.escape(qs.get("state", [""])[0])
+                cc = html_lib.escape(qs.get("code_challenge", [""])[0])
+                ccm = html_lib.escape(qs.get("code_challenge_method", ["S256"])[0])
+                page = f"""<!doctype html><html lang="th"><head><meta charset="utf-8"><title>Authorize PC Workspace Pro</title>
+<style>body{{font-family:system-ui,sans-serif;background:#0b1020;color:#e2e8f0;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0}}
+.card{{background:#131b2e;border:1px solid #25314d;border-radius:14px;padding:24px;max-width:420px;width:92%}}
+input{{width:100%;padding:10px;border-radius:8px;border:1px solid #334155;background:#090d1a;color:#fff;margin:10px 0 16px;box-sizing:border-box}}
+button{{width:100%;padding:11px;border-radius:9px;border:none;background:#0284c7;color:#fff;font-weight:700;cursor:pointer}}</style></head>
+<body><div class="card"><h2>🔐 อนุญาตการเชื่อมต่อ PC Workspace Pro</h2>
+<p style="color:#94a3b8;font-size:14px">แอป: <b>{client_id}</b> กำลังขอสิทธิ์เข้าถึง MCP Server ของคุณ<br>กรุณากรอกรหัสลับจากไฟล์ <code>.mcp_secret</code> (ดูได้ในหน้า Web UI)</p>
+<form method="POST" action="/oauth/authorize">
+<input type="hidden" name="client_id" value="{client_id}">
+<input type="hidden" name="redirect_uri" value="{redirect_uri}">
+<input type="hidden" name="state" value="{state_val}">
+<input type="hidden" name="code_challenge" value="{cc}">
+<input type="hidden" name="code_challenge_method" value="{ccm}">
+<label>Workspace Secret (.mcp_secret):</label>
+<input type="password" name="secret" required placeholder="วางรหัสลับ .mcp_secret ของเครื่องคุณ...">
+<button type="submit">✅ ยืนยันและอนุญาตเชื่อมต่อ</button></form></div></body></html>"""
+                return await HTMLResponse(page)(scope, receive, cors_send)
+
+            if method == "POST":
+                now = time.time()
+                auth_failures[:] = [t for t in auth_failures if now - t < 60.0]
+                if len(auth_failures) >= 8:
+                    return await JSONResponse({"error": "too_many_attempts"}, status_code=429)(scope, receive, cors_send)
+                form = urllib.parse.parse_qs((await _read_body(receive)).decode("utf-8", errors="ignore"))
+                sec_input = (form.get("secret", [""])[0]).strip()
+                if not hmac.compare_digest(sec_input, MCP_SECRET):
+                    auth_failures.append(now)
+                    return await HTMLResponse("<h3>❌ รหัสลับ (.mcp_secret) ไม่ถูกต้อง กรุณากลับไปลองใหม่</h3>", status_code=403)(scope, receive, cors_send)
+                redirect_uri = form.get("redirect_uri", [""])[0]
+                if not redirect_uri:
+                    return await JSONResponse({"error": "invalid_request", "error_description": "Missing redirect_uri"}, status_code=400)(scope, receive, cors_send)
+                code = secrets.token_urlsafe(24)
+                if len(oauth_codes) > 100:
+                    oauth_codes.clear()
+                oauth_codes[code] = {
+                    "code_challenge": form.get("code_challenge", [""])[0],
+                    "code_challenge_method": form.get("code_challenge_method", ["S256"])[0],
+                    "redirect_uri": redirect_uri,
+                    "exp": now + 300.0,
+                }
+                sep = "&" if "?" in redirect_uri else "?"
+                loc = f"{redirect_uri}{sep}code={urllib.parse.quote(code)}"
+                state_val = form.get("state", [""])[0]
+                if state_val:
+                    loc += f"&state={urllib.parse.quote(state_val)}"
+                return await RedirectResponse(loc, status_code=302)(scope, receive, cors_send)
+
+        if path == "/oauth/token" and method == "POST":
+            raw_body = (await _read_body(receive)).decode("utf-8", errors="ignore")
+            ct = headers_dict.get(b"content-type", b"").decode("utf-8", errors="ignore").lower()
+            if "application/json" in ct:
+                params = json.loads(raw_body or "{}")
+            else:
+                params = {k: v[0] for k, v in urllib.parse.parse_qs(raw_body).items()}
+            code = str(params.get("code", ""))
+            rec = oauth_codes.pop(code, None)
+            if not rec or rec["exp"] < time.time():
+                return await JSONResponse({"error": "invalid_grant"}, status_code=400)(scope, receive, cors_send)
+            if rec["redirect_uri"] and params.get("redirect_uri") and rec["redirect_uri"] != params.get("redirect_uri"):
+                return await JSONResponse({"error": "invalid_grant"}, status_code=400)(scope, receive, cors_send)
+            cc = rec["code_challenge"]
+            if cc:
+                verifier = str(params.get("code_verifier", "")).encode("ascii")
+                digest = base64.urlsafe_b64encode(hashlib.sha256(verifier).digest()).rstrip(b"=").decode("ascii")
+                if not hmac.compare_digest(digest, cc):
+                    return await JSONResponse({"error": "invalid_grant"}, status_code=400)(scope, receive, cors_send)
+            return await JSONResponse({
+                "access_token": _sign_oauth_token(),
+                "token_type": "Bearer",
+                "expires_in": 2592000,
+            })(scope, receive, cors_send)
+
+        # -------------------------------------------------------------------
+        # 3. Authenticated OpenAPI 3.1 + REST Tool Gateway
+        # -------------------------------------------------------------------
+        is_prefixed_openapi = MCP_SECRET and path == f"{prefix}/openapi.json"
+        is_bearer_openapi = MCP_SECRET and path == "/openapi.json" and _request_has_valid_auth(headers_dict, query_string)
+        if is_prefixed_openapi or is_bearer_openapi:
+            t_base = f"{prefix}/api/tools" if is_prefixed_openapi else "/api/tools"
+            return await JSONResponse(_build_openapi_spec(pub_origin, t_base))(scope, receive, cors_send)
+
+        tool_name = None
+        if MCP_SECRET and path.startswith(f"{prefix}/api/tools/") and method == "POST":
+            tool_name = path[len(f"{prefix}/api/tools/"):].strip("/")
+        elif MCP_SECRET and path.startswith("/api/tools/") and method == "POST" and _request_has_valid_auth(headers_dict, query_string):
+            tool_name = path[len("/api/tools/"):].strip("/")
+        if tool_name is not None:
+            entry = REST_TOOL_MAP.get(tool_name)
+            if not entry:
+                return await JSONResponse({"ok": False, "error": f"Unknown tool: {tool_name}"}, status_code=404)(scope, receive, cors_send)
+            try:
+                args = await _read_json(receive)
+                if not isinstance(args, dict):
+                    args = {}
+                fn = entry[0]
+                res = await anyio.to_thread.run_sync(lambda: fn(**args))
+                return await JSONResponse({"ok": True, "result": res})(scope, receive, cors_send)
+            except Exception as exc:
+                return await JSONResponse({"ok": False, "error": str(exc)}, status_code=400)(scope, receive, cors_send)
+
+        # -------------------------------------------------------------------
+        # 4. Authenticated MCP Routes (Streamable HTTP + Legacy SSE)
+        # -------------------------------------------------------------------
         if MCP_SECRET and (path == prefix + "/mcp" or path.startswith(prefix + "/mcp/")):
-            scope = dict(scope, path=path[len(prefix):], raw_path=path[len(prefix):].encode())
-            ok = True
-        elif MCP_SECRET and (path == "/mcp" or path.startswith("/mcp/")):
-            auth = headers_dict.get(b"authorization", b"").decode()
-            ok = hmac.compare_digest(auth, f"Bearer {MCP_SECRET}")
-        if not ok:
-            return await not_found(scope, receive, send)
-        return await inner(scope, receive, send)
+            sub_scope = dict(scope, path=path[len(prefix):], raw_path=path[len(prefix):].encode())
+            return await inner_http(sub_scope, receive, cors_send)
+
+        if MCP_SECRET and (path == f"{prefix}/sse" or path.startswith(f"{prefix}/messages")):
+            return await sse_prefixed(scope, receive, cors_send)
+
+        if MCP_SECRET and (path == "/mcp" or path.startswith("/mcp/")):
+            if _request_has_valid_auth(headers_dict, query_string):
+                return await inner_http(scope, receive, cors_send)
+            rm_url = f"{pub_origin}/.well-known/oauth-protected-resource"
+            return await JSONResponse(
+                {"error": "unauthorized", "message": "Authentication required (Bearer token, /<secret>/mcp, or OAuth 2.1)"},
+                status_code=401,
+                headers={"WWW-Authenticate": f'Bearer resource_metadata="{rm_url}"'},
+            )(scope, receive, cors_send)
+
+        if MCP_SECRET and (path == "/sse" or path.startswith("/messages")):
+            if _request_has_valid_auth(headers_dict, query_string):
+                return await sse_bearer(scope, receive, cors_send)
+            rm_url = f"{pub_origin}/.well-known/oauth-protected-resource"
+            return await JSONResponse(
+                {"error": "unauthorized", "message": "Authentication required (Bearer token, /<secret>/sse, or OAuth 2.1)"},
+                status_code=401,
+                headers={"WWW-Authenticate": f'Bearer resource_metadata="{rm_url}"'},
+            )(scope, receive, cors_send)
+
+        return await not_found(scope, receive, send)
     return app
 
 if __name__ == "__main__":
-    print("=" * 65)
-    print("🚀 Gemini PC Workspace Pro - MCP Server (Full File & System Access)")
-    print(f"📂 Default Workspace: {WORKSPACE_DIR}")
-    if not MCP_SECRET:
-        raise SystemExit("ไม่มีรหัสลับ (.mcp_secret)")
-    print("🌐 Endpoint: http://127.0.0.1:8000/<secret>/mcp")
-    print("=" * 65)
-    import uvicorn
-    uvicorn.run(make_app(), host="127.0.0.1", port=8000, log_level="info", timeout_keep_alive=65)
+    if "--stdio" in sys.argv:
+        mcp.run(transport="stdio")
+    else:
+        print("=" * 65)
+        print("🚀 Gemini PC Workspace Pro v3.0 - Universal AI MCP Server")
+        print(f"📂 Default Workspace: {WORKSPACE_DIR}")
+        if not MCP_SECRET:
+            raise SystemExit("ไม่มีรหัสลับ (.mcp_secret)")
+        print("🌐 Streamable HTTP : http://127.0.0.1:8000/<secret>/mcp")
+        print("📡 Legacy SSE      : http://127.0.0.1:8000/<secret>/sse")
+        print("📘 OpenAPI Actions : http://127.0.0.1:8000/<secret>/openapi.json")
+        print("=" * 65)
+        import uvicorn
+        uvicorn.run(make_app(), host="127.0.0.1", port=8000, log_level="info", timeout_keep_alive=65)

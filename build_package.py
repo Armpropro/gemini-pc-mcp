@@ -19,6 +19,7 @@ INCLUDE_FILES = [
     "setup_named_tunnel.ps1",
     "setup_permanent_domain.bat",
     "server.py",
+    "connectors.py",
     "dashboard.html",
     "requirements.txt",
     "README.md",
@@ -27,13 +28,13 @@ INCLUDE_FILES = [
 
 BAT_TEMPLATE = r"""@echo off
 chcp 65001 >nul
-title Gemini PC Workspace Pro - Single-File Setup & Launcher
+title Gemini PC Workspace Pro v3.0 - 1-Click Universal AI Installer
 set "INSTALL_DIR=%LOCALAPPDATA%\Gemini-PC-Workspace"
 if exist "%~dp0server.py" set "INSTALL_DIR=%~dp0"
 if "%INSTALL_DIR:~-1%"=="\" set "INSTALL_DIR=%INSTALL_DIR:~0,-1%"
 
 echo ================================================================================
-echo         Gemini PC Workspace Pro - All-in-One Setup ^& Launcher (1-Click)
+echo       Gemini PC Workspace Pro v3.0 - 1-Click Universal AI Setup ^& Launcher
 echo ================================================================================
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
@@ -51,7 +52,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "  Write-Host '[*] ยังไม่เคยติดตั้ง กำลังติดตั้งและสร้างลิงก์เครื่องใครเครื่องมันให้อัตโนมัติ (1-Click)...' -ForegroundColor Yellow;" ^
   "  & (Join-Path $dir 'install.ps1') -OneClick;" ^
   "} else {" ^
-  "  Write-Host '[✓] พบการติดตั้งเดิมแล้ว กำลังเปิดโปรแกรมและ Web UI...' -ForegroundColor Green;" ^
+  "  Write-Host '[✓] อัปเดตไฟล์เวอร์ชันล่าสุดแล้ว กำลังรีสตาร์ตระบบและเปิด Web UI...' -ForegroundColor Green;" ^
+  "  if (Test-Path (Join-Path $dir 'connectors.py')) { try { python (Join-Path $dir 'connectors.py') --connect-detected | Out-Null } catch {} };" ^
+  "  Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*run_service.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue };" ^
+  "  Get-Process -Name python -ErrorAction SilentlyContinue | Where-Object { try { (Get-CimInstance Win32_Process -Filter \"ProcessId=$($_.Id)\").CommandLine -like '*server.py*' } catch { $false } } | Stop-Process -Force -ErrorAction SilentlyContinue;" ^
   "  & (Join-Path $dir 'launcher.ps1') -OpenWebUI;" ^
   "}"
 pause

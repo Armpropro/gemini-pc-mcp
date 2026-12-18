@@ -3,59 +3,84 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Gemini PC Workspace Pro — Control Center & Terminal</title>
+<title>Gemini PC Workspace Pro v3.0 — Universal AI Control Center</title>
 <style>
-  :root { --bg:#0b1020; --card:#131b2e; --border:#25314d; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
+  :root { --bg:#0b1020; --card:#131b2e; --card2:#0f1628; --border:#25314d; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:radial-gradient(circle at top,#16213e 0%,var(--bg) 60%); color:var(--text); min-height:100vh; padding:18px; }
-  .wrap { max-width:1100px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
   .head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 18px; }
   .title { font-size:18px; font-weight:800; display:flex; align-items:center; gap:10px; }
-  .badge { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:rgba(34,197,94,.15); color:var(--ok); border:1px solid rgba(34,197,94,.35); }
+  .badge { font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:999px; background:rgba(34,197,94,.15); color:var(--ok); border:1px solid rgba(34,197,94,.35); white-space:nowrap; }
   .badge.warn { background:rgba(245,158,11,.15); color:var(--warn); border-color:rgba(245,158,11,.35); }
+  .badge.muted { background:rgba(148,163,184,.12); color:var(--muted); border-color:rgba(148,163,184,.25); }
+  .badge.blue { background:rgba(56,189,248,.15); color:var(--accent); border-color:rgba(56,189,248,.35); }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-  @media(max-width:860px){ .grid{ grid-template-columns:1fr; } }
+  .clients-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(265px, 1fr)); gap:10px; }
+  .cloud-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:10px; }
+  @media(max-width:860px){ .grid,.clients-grid,.cloud-grid{ grid-template-columns:1fr; } }
   .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
-  .card h3 { margin:0; font-size:14px; color:var(--accent); display:flex; align-items:center; justify-content:space-between; }
-  .url-box { display:flex; gap:8px; align-items:center; background:#090d1a; border:1px solid var(--border); border-radius:10px; padding:8px 10px; font-family:Consolas,monospace; font-size:12.5px; color:#fde047; overflow:hidden; }
-  .url-box span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .subcard { background:var(--card2); border:1px solid var(--border); border-radius:11px; padding:11px 12px; display:flex; flex-direction:column; gap:7px; justify-content:space-between; }
+  .card h3 { margin:0; font-size:14.5px; color:var(--accent); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+  .url-row { display:flex; gap:6px; align-items:center; background:#090d1a; border:1px solid var(--border); border-radius:9px; padding:6px 9px; font-family:Consolas,monospace; font-size:12px; color:#fde047; }
+  .url-row .lbl { color:#7dd3fc; font-weight:700; min-width:82px; font-family:system-ui,sans-serif; font-size:11.5px; }
+  .url-row .val { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  button { cursor:pointer; border:1px solid var(--border); background:#1e293b; color:var(--text); border-radius:9px; padding:7px 12px; font-size:12.5px; font-weight:700; transition:.15s; }
+  .between { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  button { cursor:pointer; border:1px solid var(--border); background:#1e293b; color:var(--text); border-radius:8px; padding:6px 11px; font-size:12px; font-weight:700; transition:.15s; }
   button:hover { border-color:var(--accent); transform:translateY(-1px); }
   button.primary { background:linear-gradient(135deg,#0284c7,#2563eb); border-color:#38bdf8; color:#fff; }
   button.ok { background:rgba(34,197,94,.18); border-color:rgba(34,197,94,.5); color:#86efac; }
+  button.danger { background:rgba(239,68,68,.12); border-color:rgba(239,68,68,.4); color:#fca5a5; }
+  button.sm { padding:4px 9px; font-size:11.5px; }
   input, select { background:#090d1a; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font-size:12.5px; outline:none; }
   input:focus { border-color:var(--accent); }
-  .term-out { background:#050811; border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-family:Consolas,"Cascadia Code",monospace; font-size:12.5px; line-height:1.45; height:300px; overflow:auto; white-space:pre-wrap; word-break:break-word; color:#cbd5e1; }
+  .term-out { background:#050811; border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-family:Consolas,"Cascadia Code",monospace; font-size:12.5px; line-height:1.45; height:260px; overflow:auto; white-space:pre-wrap; word-break:break-word; color:#cbd5e1; }
   .term-in-row { display:flex; gap:8px; align-items:center; background:#050811; border:1px solid var(--border); border-radius:10px; padding:6px 10px; }
   .term-prompt { color:var(--ok); font-family:Consolas,monospace; font-weight:800; font-size:13px; }
   .term-in { flex:1; border:none; background:transparent; font-family:Consolas,monospace; font-size:13px; padding:4px; }
   .toast { font-size:12px; color:var(--muted); min-height:18px; }
-  pre.log { background:#050811; border:1px solid var(--border); border-radius:10px; padding:10px; font-family:Consolas,monospace; font-size:11.5px; height:170px; overflow:auto; margin:0; white-space:pre-wrap; color:#94a3b8; }
+  .small { font-size:11.5px; color:var(--muted); line-height:1.45; }
+  pre.log { background:#050811; border:1px solid var(--border); border-radius:10px; padding:10px; font-family:Consolas,monospace; font-size:11.5px; height:150px; overflow:auto; margin:0; white-space:pre-wrap; color:#94a3b8; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="head">
-    <div class="title">🤖 Gemini PC Workspace Pro <span class="badge" id="srvBadge">● Localhost Ready</span></div>
+    <div class="title">🤖 Gemini PC Workspace Pro v3.0 <span class="badge" id="srvBadge">● Universal MCP + SSE + OpenAPI</span></div>
     <div class="row">
-      <button onclick="refreshStatus()">🔄 รีเฟรช</button>
-      <button class="ok" onclick="svcAction('restart')">⚡ รีสตาร์ตระบบ (R)</button>
-      <button onclick="svcAction('stop')" style="color:#fca5a5;">⏹️ หยุดระบบ (X)</button>
-      <button class="primary" onclick="window.open('https://gemini.google.com','_blank')">🌐 เปิด Google Gemini</button>
+      <button onclick="refreshAll()">🔄 รีเฟรช</button>
+      <button class="ok" onclick="svcAction('restart')">⚡ รีสตาร์ตระบบ</button>
+      <button class="danger" onclick="svcAction('stop')">⏹️ หยุดระบบ</button>
+      <button class="primary" onclick="testMcp()">🧪 ทดสอบ MCP</button>
     </div>
   </div>
 
   <div class="grid">
     <div class="card">
-      <h3><span>🔗 ลิงก์เชื่อมต่อ MCP ของเครื่องนี้</span><span class="badge warn" id="modeBadge">--</span></h3>
-      <div class="url-box"><span id="mcpUrl">กำลังโหลด...</span></div>
-      <div class="row">
-        <button class="ok" onclick="copyUrl()">📋 คัดลอกลิงก์</button>
-        <button class="primary" onclick="testMcp()">🧪 ทดสอบเชื่อม MCP</button>
-        <button onclick="copyUrl(true)">🔑 คัดลอก Secret</button>
+      <h3><span>🔗 ลิงก์เชื่อมต่อสำหรับ AI ทุกค่าย (Universal Endpoints)</span><span class="badge warn" id="modeBadge">--</span></h3>
+      <div class="url-row">
+        <span class="lbl">MCP (หลัก)</span>
+        <span class="val" id="mcpUrl">กำลังโหลด...</span>
+        <button class="sm ok" onclick="copyText(curUrls.mcp_url)">คัดลอก</button>
       </div>
-      <div class="toast" id="linkStatus">วางลิงก์นี้ใน Gemini &gt; Connectors &gt; + Custom</div>
+      <div class="url-row">
+        <span class="lbl">SSE (รอง)</span>
+        <span class="val" id="sseUrl">--</span>
+        <button class="sm" onclick="copyText(curUrls.sse_url)">คัดลอก</button>
+      </div>
+      <div class="url-row">
+        <span class="lbl">OpenAPI</span>
+        <span class="val" id="openapiUrl">--</span>
+        <button class="sm" onclick="copyText(curUrls.openapi_url)">คัดลอก</button>
+      </div>
+      <div class="url-row">
+        <span class="lbl">OAuth URL</span>
+        <span class="val" id="oauthUrl">--</span>
+        <button class="sm" onclick="copyText(curUrls.oauth_mcp_url)">คัดลอก</button>
+        <button class="sm" onclick="copyText(curUrls.secret)">🔑 คัดลอก PIN</button>
+      </div>
+      <div class="toast" id="linkStatus">รองรับ Gemini, ChatGPT, Claude, Codex, OpenCode, Freebuff, DeepSeek, Z.ai ครบทุกโปรโตคอล</div>
     </div>
 
     <div class="card">
@@ -73,8 +98,28 @@
         <button onclick="saveDomain(false)">💾 บันทึก</button>
         <button class="primary" onclick="saveDomain(true)">⚡ บันทึก + รีสตาร์ต</button>
       </div>
-      <div class="toast" id="domStatus">สามารถเปลี่ยนเป็นลิงก์ถาวรได้ทันที แล้วกด 'บันทึก + รีสตาร์ต'</div>
+      <div class="small">💡 แนะนำ <b>ngrok Free Static Domain</b> เพื่อรับลิงก์ถาวรตลอดชีพ ใช้เชื่อมต่อกับ ChatGPT / Claude.ai / Google Gemini ได้โดยไม่ต้องเปลี่ยนลิงก์ทุกชั่วโมง</div>
+      <div class="toast" id="domStatus"></div>
     </div>
+  </div>
+
+  <div class="card">
+    <h3>
+      <span>⚡ ศูนย์เชื่อมต่อแอป AI บนเครื่อง PC ในคลิกเดียว (Desktop &amp; Coding Agents)</span>
+      <div class="row">
+        <span class="small" id="hubSummary">กำลังสแกนแอปในเครื่อง...</span>
+        <button class="ok" onclick="connectClient('all')">⚡ เชื่อมต่อทุกตัวที่พบในเครื่อง (1 คลิก)</button>
+      </div>
+    </h3>
+    <div class="clients-grid" id="localClientsBox">กำลังโหลดรายการ...</div>
+  </div>
+
+  <div class="card">
+    <h3>
+      <span>🌍 ศูนย์เชื่อมต่อ AI บนเว็บและคลาวด์ (Web AI &amp; Multi-Model Clients)</span>
+      <span class="badge blue">Gemini • ChatGPT • Claude • DeepSeek • Z.ai</span>
+    </h3>
+    <div class="cloud-grid" id="cloudGuidesBox">กำลังโหลดคู่มือ...</div>
   </div>
 
   <div class="card">
@@ -111,15 +156,28 @@
 </div>
 
 <script>
-let curUrl = '', curSecret = '', activeLog = 'service';
+let curUrls = {}, activeLog = 'service';
 const hist = []; let hIdx = -1;
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function copyText(val) {
+  if (!val) return;
+  navigator.clipboard.writeText(val).then(() => {
+    document.getElementById('linkStatus').textContent = '✅ คัดลอกลง Clipboard แล้ว: ' + val;
+  });
+}
 
 async function refreshStatus() {
   const r = await fetch('/api/status');
   const d = await r.json();
-  curUrl = d.mcp_url || '';
-  curSecret = d.secret || '';
-  document.getElementById('mcpUrl').textContent = curUrl;
+  curUrls = d;
+  document.getElementById('mcpUrl').textContent = d.mcp_url || '';
+  document.getElementById('sseUrl').textContent = d.sse_url || '';
+  document.getElementById('openapiUrl').textContent = d.openapi_url || '';
+  document.getElementById('oauthUrl').textContent = d.oauth_mcp_url || '';
   document.getElementById('modeBadge').textContent = d.tunnel_mode || 'local';
   if (d.workspace && document.getElementById('cwdIn').value === '.') {
     document.getElementById('cwdIn').value = d.workspace;
@@ -127,18 +185,72 @@ async function refreshStatus() {
   loadLog(activeLog);
 }
 
-function copyUrl(secretOnly) {
-  const val = secretOnly ? curSecret : curUrl;
-  navigator.clipboard.writeText(val).then(() => {
-    document.getElementById('linkStatus').textContent = '✅ คัดลอกลง Clipboard แล้ว!';
+async function refreshClients() {
+  const r = await fetch('/api/clients');
+  const d = await r.json();
+  const list = d.local_clients || [];
+  const connectedCnt = list.filter(x => x.connected).length;
+  const detectedCnt = list.filter(x => x.detected).length;
+  document.getElementById('hubSummary').textContent = `ตรวจพบ ${detectedCnt} แอป • เชื่อมแล้ว ${connectedCnt}/${list.length}`;
+
+  const box = document.getElementById('localClientsBox');
+  box.innerHTML = list.map(c => {
+    const badge = c.connected
+      ? '<span class="badge">● เชื่อมแล้ว</span>'
+      : (c.detected ? '<span class="badge warn">พบในเครื่อง</span>' : '<span class="badge muted">ยังไม่พบ</span>');
+    const btn = c.connected
+      ? `<button class="sm" onclick="connectClient('${esc(c.id)}')">อัปเดต</button><button class="sm danger" onclick="disconnectClient('${esc(c.id)}')">ตัดการเชื่อม</button>`
+      : `<button class="sm ok" onclick="connectClient('${esc(c.id)}')">⚡ เชื่อม 1 คลิก</button>`;
+    return `<div class="subcard">
+      <div class="between"><b>${esc(c.name)}</b>${badge}</div>
+      <div class="small">${esc(c.note)}</div>
+      <div class="small" style="font-family:Consolas,monospace;font-size:10.5px;word-break:break-all;opacity:.75;">${esc(c.config_path)}</div>
+      <div class="row">${btn}</div>
+    </div>`;
+  }).join('');
+
+  const cbox = document.getElementById('cloudGuidesBox');
+  cbox.innerHTML = (d.cloud_guides || []).map(g => {
+    const openBtn = g.open_url ? `<button class="sm primary" onclick="window.open('${esc(g.open_url)}','_blank')">เปิดเว็บ</button>` : '';
+    return `<div class="subcard">
+      <div class="between"><b>${esc(g.name)}</b><span class="badge blue">${esc(g.badge)}</span></div>
+      <div class="url-row"><span class="val">${esc(g.url)}</span><button class="sm ok" onclick="copyText('${esc(g.url)}')">คัดลอก</button>${openBtn}</div>
+      <div class="small">${esc(g.steps)}</div>
+    </div>`;
+  }).join('');
+}
+
+async function refreshAll() {
+  await Promise.all([refreshStatus(), refreshClients()]);
+}
+
+async function connectClient(id) {
+  const el = document.getElementById('hubSummary');
+  el.textContent = '⏳ กำลังเชื่อมต่อ...';
+  const r = await fetch('/api/clients/connect', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ id })
   });
+  const d = await r.json();
+  document.getElementById('linkStatus').textContent = d.message || (d.ok ? '✅ เชื่อมต่อสำเร็จ' : '❌ ผิดพลาด');
+  await refreshClients();
+}
+
+async function disconnectClient(id) {
+  const r = await fetch('/api/clients/disconnect', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ id })
+  });
+  const d = await r.json();
+  document.getElementById('linkStatus').textContent = d.message || 'ดำเนินการแล้ว';
+  await refreshClients();
 }
 
 async function testMcp() {
   const el = document.getElementById('linkStatus');
   el.textContent = '⏳ กำลังทดสอบเชื่อมต่อ...';
   try {
-    const r = await fetch('/' + curSecret + '/mcp', {
+    const r = await fetch('/' + curUrls.secret + '/mcp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' },
       body: JSON.stringify({ jsonrpc:'2.0', id:1, method:'initialize', params:{ protocolVersion:'2024-11-05', capabilities:{}, clientInfo:{ name:'webui', version:'1.0' } } })
@@ -158,7 +270,7 @@ async function svcAction(action) {
     });
     const d = await r.json();
     st.textContent = d.message || 'ดำเนินการแล้ว';
-    if (action === 'restart') setTimeout(refreshStatus, 4000);
+    if (action === 'restart') setTimeout(refreshAll, 4000);
   } catch (e) { st.textContent = '❌ ' + e.message; }
 }
 
@@ -190,7 +302,7 @@ async function saveDomain(andRestart) {
   if (d.ok && andRestart) {
     await svcAction('restart');
   } else {
-    refreshStatus();
+    refreshAll();
   }
 }
 
@@ -232,7 +344,7 @@ document.getElementById('termIn').addEventListener('keydown', e => {
   else if (e.key === 'ArrowDown') { hIdx = Math.max(-1, hIdx - 1); e.target.value = hIdx >= 0 ? hist[hIdx] : ''; e.preventDefault(); }
 });
 
-refreshStatus();
+refreshAll();
 </script>
 </body>
 </html>
