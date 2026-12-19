@@ -206,6 +206,7 @@ fn load_port(base_dir: &Path) -> u16 {
         .unwrap_or(8000)
 }
 
+#[allow(dead_code)]
 fn home_dir() -> PathBuf {
     PathBuf::from(
         env::var("USERPROFILE")
@@ -673,92 +674,31 @@ async fn api_activity(State(state): State<Arc<AppState>>) -> Json<Value> {
 }
 
 async fn api_clients(State(state): State<Arc<AppState>>) -> Json<Value> {
-    let home = home_dir();
-    let pub_url = state.public_mcp_url();
-    let specs = [
-        (
-            "claude_desktop",
-            "Claude Desktop",
-            "เชื่อมต่อผ่านไฟล์ claude_desktop_config.json",
-            home.join("AppData")
-                .join("Roaming")
-                .join("Claude")
-                .join("claude_desktop_config.json"),
-        ),
-        (
-            "cursor",
-            "Cursor IDE",
-            "เชื่อมต่อผ่าน ~/.cursor/mcp.json",
-            home.join(".cursor").join("mcp.json"),
-        ),
-        (
-            "antigravity",
-            "Antigravity IDE",
-            "เชื่อมต่อผ่าน ~/.gemini/antigravity/mcp_config.json",
-            home.join(".gemini")
-                .join("antigravity")
-                .join("mcp_config.json"),
-        ),
-        (
-            "opencode",
-            "OpenCode",
-            "เชื่อมต่อผ่าน ~/.config/opencode/opencode.json",
-            home.join(".config").join("opencode").join("opencode.json"),
-        ),
-    ];
-
-    let local_clients: Vec<Value> = specs
-        .iter()
-        .map(|(id, name, note, path)| {
-            let detected = path.exists() || path.parent().map(|p| p.exists()).unwrap_or(false);
-            let connected = fs::read_to_string(path)
-                .map(|s| s.contains(&pub_url) || s.contains("pc-workspace-pro") || s.contains("gemini-pc-mcp"))
-                .unwrap_or(false);
-            json!({
-                "id": id,
-                "name": name,
-                "note": note,
-                "config_path": path.display().to_string(),
-                "detected": detected,
-                "connected": connected,
-            })
-        })
-        .collect();
-
-    let cloud_guides = json!([
-        {
-            "name": "Google Gemini (Custom Apps / MCP)",
-            "badge": "Cloud MCP",
-            "steps": "คัดลอกลิงก์ MCP ไปวางในหน้าการตั้งค่า Extensions / Connected Apps ของ Gemini",
-            "url": pub_url,
-            "open_url": "https://gemini.google.com"
-        },
-        {
-            "name": "ChatGPT Connectors",
-            "badge": "SSE / MCP",
-            "steps": "ไปที่ Settings > Connectors > Add Custom Connector แล้ววางลิงก์ MCP ด้านล่าง",
-            "url": pub_url,
-            "open_url": "https://chatgpt.com"
-        },
-        {
-            "name": "Claude.ai Remote MCP",
-            "badge": "Remote MCP",
-            "steps": "ไปที่ Settings > Integrations > Add custom integration แล้ววางลิงก์ MCP",
-            "url": pub_url,
-            "open_url": "https://claude.ai"
-        },
-        {
-            "name": "OpenHands / Android Termux",
-            "badge": "Mobile Agent",
-            "steps": "รัน install_android.sh หรือคัดลอกลิงก์นี้ไปตั้งค่าใน OpenHands / Termux",
-            "url": pub_url,
-            "open_url": ""
+    if let Ok(out) = Command::new("python")
+        .arg("connectors.py")
+        .current_dir(&state.base_dir)
+        .output()
+    {
+        if out.status.success() {
+            let s = String::from_utf8_lossy(&out.stdout);
+            if let Ok(v) = serde_json::from_str::<Value>(s.trim()) {
+                return Json(v);
+            }
         }
-    ]);
-
+    }
+    let pub_url = state.public_mcp_url();
     Json(json!({
-        "local_clients": local_clients,
-        "cloud_guides": cloud_guides
+        "local_clients": [],
+        "cloud_guides": [
+            {
+                "id": "gemini_web",
+                "name": "Google Gemini (Web)",
+                "badge": "Streamable HTTP",
+                "url": pub_url,
+                "open_url": "https://gemini.google.com",
+                "steps": "Settings / Tools > Connectors > + Custom > วาง MCP URL"
+            }
+        ]
     }))
 }
 
@@ -772,17 +712,15 @@ async fn api_clients_connect(
     Json(req): Json<ClientActionReq>,
 ) -> Json<Value> {
     state.record("Owner", "client:connect", &req.id, "ok");
-    let res = Command::new("python")
-        .args([
-            "-c",
-            &format!(
-                "import connectors, json; print(json.dumps(connectors.connect_client({:?})))",
-                req.id
-            ),
-        ])
+    let script = format!(
+        "import connectors, json; print(json.dumps(connectors.connect_client({:?}, '.'), ensure_ascii=False))",
+        req.id
+    );
+    if let Ok(out) = Command::new("python")
+        .args(["-c", &script])
         .current_dir(&state.base_dir)
-        .output();
-    if let Ok(out) = res {
+        .output()
+    {
         let s = String::from_utf8_lossy(&out.stdout);
         if let Ok(v) = serde_json::from_str::<Value>(s.trim()) {
             return Json(v);
@@ -791,22 +729,41 @@ async fn api_clients_connect(
     Json(json!({ "ok": false, "message": "ไม่สามารถเชื่อมต่ออัตโนมัติได้ กรุณาคัดลอกลิงก์ไปวางในแอป" }))
 }
 
+async fn api_clients_connect_all(State(state): State<Arc<AppState>>) -> Json<Value> {
+    state.record("Owner", "client:connect_all", "Auto-connecting all detected AI apps", "ok");
+    if let Ok(out) = Command::new("python")
+        .args(["connectors.py", "--connect-detected"])
+        .current_dir(&state.base_dir)
+        .output()
+    {
+        let s = String::from_utf8_lossy(&out.stdout);
+        if let Ok(results) = serde_json::from_str::<Value>(s.trim()) {
+            let count = results.as_array().map(|a| a.len()).unwrap_or(0);
+            return Json(json!({
+                "ok": true,
+                "count": count,
+                "results": results,
+                "message": format!("เชื่อมต่ออัตโนมัติสำเร็จ {} แอป", count)
+            }));
+        }
+    }
+    Json(json!({ "ok": false, "message": "ไม่สามารถเชื่อมต่ออัตโนมัติได้" }))
+}
+
 async fn api_clients_disconnect(
     State(state): State<Arc<AppState>>,
     Json(req): Json<ClientActionReq>,
 ) -> Json<Value> {
     state.record("Owner", "client:disconnect", &req.id, "ok");
-    let res = Command::new("python")
-        .args([
-            "-c",
-            &format!(
-                "import connectors, json; print(json.dumps(connectors.disconnect_client({:?})))",
-                req.id
-            ),
-        ])
+    let script = format!(
+        "import connectors, json; print(json.dumps(connectors.disconnect_client({:?}, '.'), ensure_ascii=False))",
+        req.id
+    );
+    if let Ok(out) = Command::new("python")
+        .args(["-c", &script])
         .current_dir(&state.base_dir)
-        .output();
-    if let Ok(out) = res {
+        .output()
+    {
         let s = String::from_utf8_lossy(&out.stdout);
         if let Ok(v) = serde_json::from_str::<Value>(s.trim()) {
             return Json(v);
@@ -1115,6 +1072,7 @@ async fn main() {
         .route("/api/activity", get(api_activity))
         .route("/api/clients", get(api_clients))
         .route("/api/clients/connect", post(api_clients_connect))
+        .route("/api/clients/connect_all", post(api_clients_connect_all))
         .route("/api/clients/disconnect", post(api_clients_disconnect))
         .route("/api/computer_use", get(api_computer_use_get).post(api_computer_use_post))
         .route("/api/test", post(api_test))
