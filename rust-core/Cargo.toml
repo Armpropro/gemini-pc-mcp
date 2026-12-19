@@ -1,0 +1,21 @@
+[package]
+name = "gemini-pc-mcp-core"
+version = "4.0.0"
+edition = "2021"
+description = "High-performance Rust MCP Server & Web Control Center Core for Windows & Android/Termux"
+license = "MIT"
+
+[dependencies]
+axum = "0.7"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tower-http = { version = "0.5", features = ["cors"] }
+walkdir = "2"
+rand = "0.8"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

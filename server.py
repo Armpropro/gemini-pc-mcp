@@ -799,7 +799,7 @@ def _build_openapi_spec(server_url: str, tool_base_path: str) -> dict:
         "openapi": "3.1.0",
         "info": {
             "title": "PC & Android Workspace Pro - Universal AI Control API",
-            "version": "3.2.0",
+            "version": "4.0.0",
             "description": "Universal file, search, terminal, and Computer Use API for Windows & Android/Termux (Gemini, ChatGPT, Claude, OpenHands, OpenCode, Dify, and custom AI agents).",
         },
         "servers": [{"url": server_url}],
@@ -936,7 +936,8 @@ def make_app():
             log_txt = "\n".join(lines[-80:])
         st["workspace"] = str(_get_workspace_dir())
         st["access_scope"] = _get_access_scope()
-        st["version"] = "3.2.0"
+        st["version"] = "4.0.0"
+        st["engine"] = "python"
         st["log_text"] = log_txt
         return st
 

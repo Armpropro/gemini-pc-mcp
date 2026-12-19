@@ -1,4 +1,4 @@
-# Gemini PC & Android Workspace Pro v3.2 (Universal AI MCP Server)
+# Gemini PC & Android Workspace Pro v4.0 (Universal AI MCP Server + Rust Core)
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -19,6 +19,12 @@
 | **Desktop & Automation** | **Claude Desktop**, **Cherry Studio**, **AnythingLLM**, **LibreChat**, **Dify**, **n8n** | `--stdio`, `SSE`, `Streamable HTTP`, หรือ `OpenAPI` |
 
 ---
+
+## จุดเด่นใหม่ใน v4.0
+
+- **Rust Core Engine (`rust-core/`):** เพิ่มแกนเซิร์ฟเวอร์ MCP ภาษา **Rust (`axum` + `tokio` + `serde_json` + `walkdir`)** สำหรับผู้ที่ต้องการความเร็วสูงสุดและใช้ RAM ต่ำมาก คอมไพล์ได้ทันทีด้วย `build_rust.bat` (Windows) หรือ `bash install_android.sh --rust` (Android / Termux) พร้อมระบบทำงานคู่ขนานกับเอนจิน Python v4.0 ที่รองรับครบทุกฟีเจอร์
+- **3D Globe Neural Network Dashboard:** หน้าควบคุมเวอร์ชัน 4.0 มาพร้อมลูกโลก 3 มิติแบบ Fibonacci Dotted Sphere (Canvas แท้ ไม่พึ่ง CDN ใช้งานออฟไลน์ได้ 100%) ลากหมุนได้ แสดงเส้นเครือข่ายโค้งและจุดข้อมูลที่วิ่งจาก AI แต่ละค่าย (`Gemini`, `ChatGPT`, `Claude`, `OpenHands`, `OpenCode`, `Freebuff`) เข้ามายังอุปกรณ์ของคุณแบบเรียลไทม์ ไม่มีอิโมจิ
+- **Android / Termux 100% Stability:** อัปเกรด `install_android.sh` และ `start_android.sh` ให้ตรวจสอบ `/healthz` จริง, ดาวน์โหลด `cloudflared` ARM64/ARM อัตโนมัติหากไม่มีใน `pkg`, แสดง log ทันทีหากผิดพลาด และเลือกใช้ไบนารี Rust อัตโนมัติเมื่อคอมไพล์แล้ว
 
 ## จุดเด่นใหม่ใน v3.2
 

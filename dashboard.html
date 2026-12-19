@@ -529,7 +529,132 @@
   .hint { font-size: 12.5px; color: var(--muted); }
   .empty { padding: 28px; text-align: center; color: var(--muted); font-size: 13px; }
 
+  /* v4.0 Globe Neural Network Hero */
+  .globe-hero {
+    display: grid;
+    grid-template-columns: minmax(260px, 1.15fr) 1fr;
+    gap: 18px;
+    background: radial-gradient(circle at 28% 50%, #172554 0%, #0f172a 55%, #090d16 100%);
+    color: #f8fafc;
+    border: 1px solid #1e293b;
+    border-radius: 14px;
+    padding: 20px 22px;
+    box-shadow: 0 12px 32px rgba(9, 13, 22, 0.22);
+    overflow: hidden;
+    position: relative;
+  }
+  .globe-stage {
+    position: relative;
+    height: 270px;
+    min-width: 0;
+    cursor: grab;
+    user-select: none;
+  }
+  .globe-stage:active { cursor: grabbing; }
+  .globe-stage canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .globe-hint {
+    position: absolute;
+    left: 10px;
+    bottom: 6px;
+    font-size: 11px;
+    color: rgba(148, 163, 184, 0.85);
+    letter-spacing: 0.01em;
+    pointer-events: none;
+  }
+  .globe-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+  }
+  .globe-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #93c5fd;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .globe-eyebrow::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #38bdf8;
+    box-shadow: 0 0 10px #38bdf8;
+    animation: subtleBlink 1.8s ease-in-out infinite;
+  }
+  .globe-title {
+    margin: 4px 0 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: #f8fafc;
+    letter-spacing: -0.02em;
+  }
+  .globe-sub {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: #94a3b8;
+  }
+  .telemetry-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .telemetry-card {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 9px;
+    padding: 9px 11px;
+    min-width: 0;
+  }
+  .telemetry-k {
+    font-size: 10.5px;
+    color: #94a3b8;
+    margin-bottom: 2px;
+  }
+  .telemetry-v {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #f1f5f9;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--mono);
+  }
+  .node-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .node-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(30, 41, 59, 0.8);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    color: #cbd5e1;
+  }
+  .node-chip i {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    display: inline-block;
+  }
+
   @media (max-width: 860px) {
+    .globe-hero { grid-template-columns: 1fr; }
+    .globe-stage { height: 230px; }
     .app { grid-template-columns: 1fr; }
     .sidebar {
       position: static;
@@ -611,6 +736,49 @@
 
     <!-- VIEW 1: OVERVIEW -->
     <section class="view active" id="view-overview">
+      <div class="globe-hero">
+        <div class="globe-stage" id="globeStage">
+          <canvas id="globeCanvas" aria-label="แผนผังเครือข่ายโลก AI แบบเรียลไทม์"></canvas>
+          <span class="globe-hint">ลากเพื่อหมุนลูกโลกเครือข่าย</span>
+        </div>
+        <div class="globe-info">
+          <div>
+            <div class="globe-eyebrow">Live AI Network Map</div>
+            <h2 class="globe-title">ศูนย์ติดตามการทำงานของ AI แบบเรียลไทม์</h2>
+            <p class="globe-sub">แสดงเส้นทางคำสั่งจาก AI แต่ละค่ายมายังไฟล์และอุปกรณ์ของคุณ</p>
+          </div>
+          <div class="telemetry-grid">
+            <div class="telemetry-card">
+              <div class="telemetry-k">AI ที่กำลังทำงานล่าสุด</div>
+              <div class="telemetry-v" id="netClient">รอการเชื่อมต่อ</div>
+            </div>
+            <div class="telemetry-card">
+              <div class="telemetry-k">เครื่องมือที่กำลังเรียก</div>
+              <div class="telemetry-v" id="netAction">idle</div>
+            </div>
+            <div class="telemetry-card" style="grid-column: 1 / -1;">
+              <div class="telemetry-k">ข้อมูล / พาธไฟล์ที่กำลังเข้าถึง</div>
+              <div class="telemetry-v" id="netDetail">-</div>
+            </div>
+            <div class="telemetry-card">
+              <div class="telemetry-k">จำนวนคำสั่งในเซสชัน</div>
+              <div class="telemetry-v" id="netCount">0</div>
+            </div>
+            <div class="telemetry-card">
+              <div class="telemetry-k">เอนจินที่ใช้งาน</div>
+              <div class="telemetry-v" id="netEngine">v4.0.0</div>
+            </div>
+          </div>
+          <div class="node-legend">
+            <span class="node-chip"><i style="background:#38bdf8;"></i>PC / Android Hub</span>
+            <span class="node-chip"><i style="background:#818cf8;"></i>Gemini</span>
+            <span class="node-chip"><i style="background:#34d399;"></i>ChatGPT</span>
+            <span class="node-chip"><i style="background:#fbbf24;"></i>Claude</span>
+            <span class="node-chip"><i style="background:#f472b6;"></i>OpenHands / OpenCode</span>
+          </div>
+        </div>
+      </div>
+
       <div class="metrics">
         <div class="metric">
           <div class="metric-k">สถานะระบบ</div>
@@ -984,7 +1152,9 @@ async function refreshStatus() {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     curUrls = d;
-    document.getElementById('verTag').textContent = 'เวอร์ชัน ' + (d.version || '3.2.0');
+    document.getElementById('verTag').textContent = 'เวอร์ชัน ' + (d.version || '4.0.0');
+    const engEl = document.getElementById('netEngine');
+    if (engEl) engEl.textContent = (d.engine === 'rust' ? 'Rust ' : 'Python ') + (d.version || '4.0.0');
     document.getElementById('mcpUrl').textContent = d.mcp_url || '';
     document.getElementById('sseUrl').textContent = d.sse_url || '';
     document.getElementById('openapiUrl').textContent = d.openapi_url || '';
@@ -1065,6 +1235,7 @@ async function refreshActivity(btn) {
     if (!r.ok) return;
     const d = await r.json();
     const items = d.items || [];
+    updateGlobeTelemetry(items);
     const box = document.getElementById('activityBox');
     if (!items.length) {
       box.innerHTML = '<div class="empty">ยังไม่มีรายการเรียกใช้งานในเซสชันนี้</div>';
@@ -1246,7 +1417,218 @@ async function saveDomain(andRestart) {
   if (d.ok && andRestart) {
     await svcAction('restart');
   } else {
-    refreshAll();
+    /* ===== v4.0 Interactive 3D Fibonacci Globe & Live Neural Network ===== */
+const GLOBE_NODES = [
+  { id: 'hub', name: 'PC / Android', lat: 13.36, lon: 100.98, color: '#38bdf8', hub: true },
+  { id: 'gemini', name: 'Gemini', lat: 37.42, lon: -122.08, color: '#818cf8' },
+  { id: 'chatgpt', name: 'ChatGPT', lat: 37.77, lon: -122.41, color: '#34d399' },
+  { id: 'claude', name: 'Claude', lat: 51.51, lon: -0.12, color: '#fbbf24' },
+  { id: 'openhands', name: 'OpenHands', lat: 35.68, lon: 139.69, color: '#f472b6' },
+  { id: 'opencode', name: 'OpenCode', lat: 1.35, lon: 103.82, color: '#f472b6' },
+  { id: 'freebuff', name: 'Freebuff', lat: 52.52, lon: 13.40, color: '#2dd4bf' }
+];
+const activePulses = [];
+let lastSeenActivitySig = '';
+let globeState = { yaw: -1.65, pitch: 0.28, dragging: false, lx: 0, ly: 0 };
+
+function updateGlobeTelemetry(items) {
+  const cEl = document.getElementById('netClient');
+  const aEl = document.getElementById('netAction');
+  const dEl = document.getElementById('netDetail');
+  const nEl = document.getElementById('netCount');
+  if (nEl) nEl.textContent = String(items.length);
+  if (!items.length) return;
+  const top = items[0];
+  if (cEl) cEl.textContent = top.client || 'AI Client';
+  if (aEl) aEl.textContent = top.action || 'active';
+  if (dEl) dEl.textContent = top.detail || '-';
+  const sig = `${top.time}|${top.client}|${top.action}|${top.detail}`;
+  if (sig !== lastSeenActivitySig) {
+    lastSeenActivitySig = sig;
+    const cliLow = String(top.client || '').toLowerCase();
+    const match = GLOBE_NODES.find(n => !n.hub && cliLow.includes(n.id)) || GLOBE_NODES[1];
+    activePulses.push({ nodeId: match.id, t: 0, color: match.color });
+  }
+}
+
+(function initGlobe() {
+  const canvas = document.getElementById('globeCanvas');
+  const stage = document.getElementById('globeStage');
+  if (!canvas || !stage) return;
+  const ctx = canvas.getContext('2d');
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Generate 520 Fibonacci sphere dots (zero external assets)
+  const dots = [];
+  const N = 520;
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const theta = golden * i;
+    dots.push([Math.cos(theta) * r, y, Math.sin(theta) * r]);
+  }
+
+  function llToVec(lat, lon) {
+    const phi = (90 - lat) * (Math.PI / 180);
+    const th = (lon + 180) * (Math.PI / 180);
+    return [
+      -Math.sin(phi) * Math.cos(th),
+      Math.cos(phi),
+      Math.sin(phi) * Math.sin(th)
+    ];
+  }
+
+  function project(v, R, cx, cy) {
+    const cyaw = Math.cos(globeState.yaw), syaw = Math.sin(globeState.yaw);
+    const cp = Math.cos(globeState.pitch), sp = Math.sin(globeState.pitch);
+    const x1 = v[0] * cyaw - v[2] * syaw;
+    const z1 = v[0] * syaw + v[2] * cyaw;
+    const y2 = v[1] * cp - z1 * sp;
+    const z2 = v[1] * sp + z1 * cp;
+    return { x: cx + x1 * R, y: cy - y2 * R, z: z2 };
+  }
+
+  function slerpPoint(a, b, t, lift) {
+    const x = a[0] + (b[0] - a[0]) * t;
+    const y = a[1] + (b[1] - a[1]) * t;
+    const z = a[2] + (b[2] - a[2]) * t;
+    const len = Math.hypot(x, y, z) || 1;
+    const alt = 1 + Math.sin(Math.PI * t) * lift;
+    return [(x / len) * alt, (y / len) * alt, (z / len) * alt];
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = stage.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  stage.addEventListener('pointerdown', e => {
+    globeState.dragging = true;
+    globeState.lx = e.clientX;
+    globeState.ly = e.clientY;
+  });
+  window.addEventListener('pointerup', () => { globeState.dragging = false; });
+  window.addEventListener('pointermove', e => {
+    if (!globeState.dragging) return;
+    globeState.yaw += (e.clientX - globeState.lx) * 0.008;
+    globeState.pitch = Math.max(-0.9, Math.min(0.9, globeState.pitch + (e.clientY - globeState.ly) * 0.006));
+    globeState.lx = e.clientX;
+    globeState.ly = e.clientY;
+  });
+
+  const hubVec = llToVec(GLOBE_NODES[0].lat, GLOBE_NODES[0].lon);
+  const nodeVecs = GLOBE_NODES.map(n => ({ ...n, vec: llToVec(n.lat, n.lon) }));
+  let frameCount = 0;
+
+  function draw() {
+    const rect = stage.getBoundingClientRect();
+    const w = rect.width, h = rect.height;
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * 0.40;
+    ctx.clearRect(0, 0, w, h);
+
+    // Ambient atmosphere glow
+    const glow = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R * 1.24);
+    glow.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+    glow.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 1.24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sphere silhouette
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Dotted Fibonacci lattice
+    for (let i = 0; i < dots.length; i++) {
+      const p = project(dots[i], R, cx, cy);
+      if (p.z < -0.15) continue;
+      const alpha = 0.12 + Math.max(0, p.z) * 0.48;
+      const sz = 0.9 + Math.max(0, p.z) * 0.9;
+      ctx.fillStyle = `rgba(147, 197, 253, ${alpha.toFixed(3)})`;
+      ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
+    }
+
+    // Arcs linking every AI node -> PC/Android Hub
+    for (let i = 1; i < nodeVecs.length; i++) {
+      const nv = nodeVecs[i];
+      ctx.beginPath();
+      for (let s = 0; s <= 28; s++) {
+        const pt = project(slerpPoint(nv.vec, hubVec, s / 28, 0.24), R, cx, cy);
+        if (s === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = nv.color + '55';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    // Periodic ambient packet so network visibly feels alive
+    frameCount++;
+    if (!reduceMotion && frameCount % 95 === 0) {
+      const pick = nodeVecs[1 + (Math.floor(frameCount / 95) % (nodeVecs.length - 1))];
+      activePulses.push({ nodeId: pick.id, t: 0, color: pick.color });
+    }
+
+    // Draw animated traveling packets
+    for (let i = activePulses.length - 1; i >= 0; i--) {
+      const pul = activePulses[i];
+      pul.t += 0.018;
+      if (pul.t >= 1) { activePulses.splice(i, 1); continue; }
+      const src = nodeVecs.find(n => n.id === pul.nodeId) || nodeVecs[1];
+      const pt = project(slerpPoint(src.vec, hubVec, pul.t, 0.24), R, cx, cy);
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = pul.color;
+      ctx.shadowColor = pul.color;
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Nodes + clean labels
+    for (const nv of nodeVecs) {
+      const p = project(nv.vec, R, cx, cy);
+      if (p.z < -0.35 && !nv.hub) continue;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, nv.hub ? 5.2 : 3.4, 0, Math.PI * 2);
+      ctx.fillStyle = nv.color;
+      ctx.shadowColor = nv.color;
+      ctx.shadowBlur = nv.hub ? 14 : 8;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      if (p.z > -0.1 || nv.hub) {
+        ctx.font = '600 10.5px "Plus Jakarta Sans", "Noto Sans Thai", sans-serif';
+        ctx.fillStyle = nv.hub ? '#e0f2fe' : 'rgba(226,232,240,0.88)';
+        ctx.fillText(nv.name, p.x + 8, p.y + 3);
+      }
+    }
+
+    if (!globeState.dragging && !reduceMotion) {
+      globeState.yaw += 0.0022;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+setInterval(() => {
+  if (activeView === 'overview') refreshActivity();
+}, 3500);
+
+refreshAll();
   }
 }
 
