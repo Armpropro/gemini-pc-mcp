@@ -104,7 +104,19 @@ try {
         }
     }
 
+    function Resolve-RustServer {
+        $candidates = @(
+            "$workDir\gemini-pc-mcp-core.exe",
+            "$workDir\rust-core\target\release\gemini-pc-mcp-core.exe"
+        )
+        foreach ($c in $candidates) {
+            if (Test-Path $c) { return $c }
+        }
+        return $null
+    }
+
     function Stop-DuplicateServers {
+        Get-Process -Name gemini-pc-mcp-core -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
         Get-Process -Name python -ErrorAction SilentlyContinue | Where-Object {
             try {
                 $cmd = (Get-CimInstance Win32_Process -Filter "ProcessId = $($_.Id)").CommandLine
@@ -128,35 +140,48 @@ try {
     }
 
     function Start-Server {
-        $procs = @(Get-Process -Name python -ErrorAction SilentlyContinue | Where-Object {
+        $rustExe = Resolve-RustServer
+        $rustProcs = @(Get-Process -Name gemini-pc-mcp-core -ErrorAction SilentlyContinue)
+        $pyProcs = @(Get-Process -Name python -ErrorAction SilentlyContinue | Where-Object {
             try {
                 $cmd = (Get-CimInstance Win32_Process -Filter "ProcessId = $($_.Id)").CommandLine
                 $cmd -like "*server.py*"
             } catch { $false }
         })
 
-        if ($procs.Count -eq 1 -and (Test-ServerHealthy)) {
-            Write-ServiceLog "Python MCP Server already healthy on PID: $($procs[0].Id)"
-            $script:serverProc = $procs[0]
+        if ($rustExe -and $rustProcs.Count -eq 1 -and $pyProcs.Count -eq 0 -and (Test-ServerHealthy)) {
+            Write-ServiceLog "Rust MCP Server already healthy on PID: $($rustProcs[0].Id)"
+            $script:serverProc = $rustProcs[0]
+            return $true
+        }
+        if (-not $rustExe -and $pyProcs.Count -eq 1 -and (Test-ServerHealthy)) {
+            Write-ServiceLog "Python MCP Server already healthy on PID: $($pyProcs[0].Id)"
+            $script:serverProc = $pyProcs[0]
             return $true
         }
 
-        if ($procs.Count -gt 0) {
-            Write-ServiceLog "Stopping stale/duplicate Python MCP server(s)..."
+        if ($rustProcs.Count -gt 0 -or $pyProcs.Count -gt 0) {
+            Write-ServiceLog "Stopping stale/duplicate MCP server(s)..."
             Stop-DuplicateServers
         }
 
-        Write-ServiceLog "Starting Python MCP Server..."
-        $script:serverProc = Start-Process -FilePath "python" -ArgumentList "server.py" -WorkingDirectory $workDir -RedirectStandardOutput $serverOutLog -RedirectStandardError $serverErrLog -PassThru -WindowStyle Hidden
+        if ($rustExe) {
+            Write-ServiceLog "Starting Rust MCP Core ($rustExe)..."
+            $script:serverProc = Start-Process -FilePath $rustExe -WorkingDirectory $workDir -RedirectStandardOutput $serverOutLog -RedirectStandardError $serverErrLog -PassThru -WindowStyle Hidden
+        } else {
+            Write-ServiceLog "Starting Python MCP Server (fallback)..."
+            $script:serverProc = Start-Process -FilePath "python" -ArgumentList "server.py" -WorkingDirectory $workDir -RedirectStandardOutput $serverOutLog -RedirectStandardError $serverErrLog -PassThru -WindowStyle Hidden
+        }
 
         for ($i = 0; $i -lt 20; $i++) {
             Start-Sleep -Milliseconds 500
             if ($script:serverProc.HasExited) {
-                Write-ServiceLog "ERROR: Python MCP Server exited early."
+                Write-ServiceLog "ERROR: MCP Server exited early."
                 return $false
             }
             if (Test-ServerHealthy) {
-                Write-ServiceLog "Python MCP Server healthy on PID: $($script:serverProc.Id)"
+                $kind = if ($rustExe) { "Rust" } else { "Python" }
+                Write-ServiceLog "$kind MCP Server healthy on PID: $($script:serverProc.Id)"
                 return $true
             }
         }

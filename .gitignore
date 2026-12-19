@@ -23,3 +23,8 @@ Thumbs.db
 current_tunnel_url.txt
 *.log
 *.bak
+# rust build artifacts
+rust-core/target/
+gemini-pc-mcp-core.exe
+gemini-pc-mcp-core
+rustup-init.exe

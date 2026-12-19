@@ -1417,7 +1417,11 @@ async function saveDomain(andRestart) {
   if (d.ok && andRestart) {
     await svcAction('restart');
   } else {
-    /* ===== v4.0 Interactive 3D Fibonacci Globe & Live Neural Network ===== */
+    refreshStatus();
+  }
+}
+
+/* ===== v4.0 Interactive 3D Fibonacci Globe & Live Neural Network ===== */
 const GLOBE_NODES = [
   { id: 'hub', name: 'PC / Android', lat: 13.36, lon: 100.98, color: '#38bdf8', hub: true },
   { id: 'gemini', name: 'Gemini', lat: 37.42, lon: -122.08, color: '#818cf8' },
@@ -1507,6 +1511,10 @@ function updateGlobeTelemetry(items) {
   }
   resize();
   window.addEventListener('resize', resize);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resize).observe(stage);
+  }
+  setTimeout(resize, 120);
 
   stage.addEventListener('pointerdown', e => {
     globeState.dragging = true;
@@ -1627,10 +1635,6 @@ function updateGlobeTelemetry(items) {
 setInterval(() => {
   if (activeView === 'overview') refreshActivity();
 }, 3500);
-
-refreshAll();
-  }
-}
 
 async function saveWorkspaceSettings() {
   const workspace = document.getElementById('wsPathIn').value.trim();
