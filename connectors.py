@@ -532,6 +532,12 @@ def connect_all_detected(base_dir: Path | str, home_dir: Path | None = None, app
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            try:
+                _stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     base = Path(__file__).resolve().parent
     if "--connect-detected" in sys.argv:
         res = connect_all_detected(base)

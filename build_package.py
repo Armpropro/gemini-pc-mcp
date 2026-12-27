@@ -59,7 +59,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "  & (Join-Path $dir 'install.ps1') -OneClick;" ^
   "} else {" ^
   "  Write-Host '[✓] อัปเดตไฟล์เวอร์ชันล่าสุดแล้ว กำลังรีสตาร์ตระบบและเปิด Web UI...' -ForegroundColor Green;" ^
-  "  if (Test-Path (Join-Path $dir 'connectors.py')) { try { python (Join-Path $dir 'connectors.py') --connect-detected | Out-Null } catch {} };" ^
+  "  if (Test-Path (Join-Path $dir 'connectors.py')) { try { $env:PYTHONUTF8='1'; $env:PYTHONIOENCODING='utf-8'; python (Join-Path $dir 'connectors.py') --connect-detected | Out-Null } catch {} };" ^
   "  Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*run_service.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue };" ^
   "  Get-Process -Name python -ErrorAction SilentlyContinue | Where-Object { try { (Get-CimInstance Win32_Process -Filter \"ProcessId=$($_.Id)\").CommandLine -like '*server.py*' } catch { $false } } | Stop-Process -Force -ErrorAction SilentlyContinue;" ^
   "  & (Join-Path $dir 'launcher.ps1') -OpenWebUI;" ^
